@@ -1590,12 +1590,12 @@ svg { shape-rendering: geometricPrecision; }
   justify-content: center;
   border-radius: 8px;
   color: inherit;
-  opacity: 0.32;
+  opacity: 0.55;
   transition: opacity 0.15s, background 0.15s;
   background: rgba(128, 128, 128, 0.1);
 }
-.page-turn:hover:not(:disabled) { opacity: 0.95; background: rgba(128, 128, 128, 0.2); }
-.page-turn:disabled { opacity: 0.12; cursor: default; }
+.page-turn:hover:not(:disabled) { opacity: 1; background: rgba(128, 128, 128, 0.24); }
+.page-turn:disabled { opacity: 0.1; cursor: default; }
 .book-scroll[dir='rtl'] .page-turn.next { left: 2px; }
 .book-scroll[dir='rtl'] .page-turn.prev { right: 2px; }
 .book-scroll[dir='ltr'] .page-turn.next { right: 2px; }
