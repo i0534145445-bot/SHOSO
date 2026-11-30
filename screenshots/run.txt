@@ -1,4 +1,4 @@
-start 2026-11-28T17:43:51.665Z
+start 2026-11-30T14:17:18.170Z
 goto
 loaded
 rows ready
@@ -25,6 +25,13 @@ saved 22-fullscreen-exit
 escape left fullscreen, book still open: true
 saved 23-after-fullscreen
 ok fullscreen
+saved 24-book-typography
+book typography: big 45px, small 14px, chapter number 58px
+ok book typography
+saved 25-reader-pages
+saved 26-reader-pages-next
+page turn: "1 מתוך 9" -> "2 מתוך 9"
+ok page turning
 saved 09-authors
 ok authors
 saved 17-genres
@@ -38,9 +45,9 @@ saved 01-reading-now
 ok reading now
 saved 13-selection
 ok selection
-selected 73 chars
+selected 59 chars
 saved 14-selection-bar
-selected 70 chars
+selected 74 chars
 saved 15-highlights
 ok highlights
 saved 16-auto-reading
