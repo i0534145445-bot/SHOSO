@@ -289,6 +289,14 @@ try {
     await clickDrawerItem('הגדרות');
     await page.waitForSelector('.settings-view', { timeout: 10000 });
     await shot('10-settings');
+    // the fonts section: what the app ships, the book's own font, adding one
+    await page.evaluate(() => {
+      const section = [...document.querySelectorAll('.settings-section')]
+        .find((el) => el.textContent.startsWith('גופנים'));
+      if (section) section.scrollIntoView({ block: 'center' });
+    });
+    await page.waitForTimeout(400);
+    await shot('27-settings-fonts');
   });
 
   await step('trash', async () => {
