@@ -1,4 +1,4 @@
-start 2026-11-30T22:25:28.988Z
+start 2026-11-30T22:27:41.756Z
 goto
 loaded
 rows ready
@@ -32,7 +32,10 @@ saved 25-reader-pages
 saved 26-reader-pages-next
 page turn: "1 מתוך 9" -> "2 מתוך 9"
 ok page turning
-FAIL arrow keys — Cannot access 'page' before initialization
+saved 36-arrows
+arrows: scrollTop 0 → ← 697 → ↓ 758 → End 1674 → Home 36
+arrows after clicking the bar: focus "icon-btn ", percent "60%" -> "100%"
+ok arrow keys
 saved 27-reader-fonts
 reader fonts: 2 rows, 2 delete buttons, labels: Frank Ruhl Libre,Merriweather
 ok reader fonts
@@ -41,7 +44,7 @@ font warning: אין בגופן הזה עברית. היא מוצגת בגופן 
 ok niqqud warning
 saved 29-reader-seek
 saved 30-reader-seek-drag
-seek: 3 chapter ticks, percent "13%" -> "98%", page "1 מתוך 4" -> "3 מתוך 4", scrollTop 1690px
+seek: 3 chapter ticks, percent "100%" -> "97%", page "3 מתוך 4" -> "3 מתוך 4", scrollTop 1679px
 seek bubble during drag: shown
 ok draggable progress
 saved 34-font-frank
@@ -49,10 +52,10 @@ saved 35-font-rubik
 fonts: frank ""Frank Ruhl Libre", "Noto Serif Hebrew"," loaded=true width=313 · rubik "Rubik, "Noto Sans Hebrew", system-ui, sa" loaded=true width=341
 ok bundled fonts really change the page
 saved 31-random-card
-random card: "הבית על הגבעה", description 205 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
+random card: "The Library at the End of the World", description 431 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
 saved 32-random-card-drag
 saved 33-random-card-next
-random swipe right: "הבית על הגבעה" -> "זיכרונות של ספרייה", saved to לקריאה: 2
+random swipe right: "The Library at the End of the World" -> "על הכתיבה", saved to לקריאה: 2
 ok random card
 saved 09-authors
 ok authors
@@ -78,4 +81,3 @@ ok automatic reading
 saved 12-book-detail
 ok book detail
 done
-FAILED steps (1): arrow keys
