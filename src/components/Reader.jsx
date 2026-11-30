@@ -961,14 +961,13 @@ export default function Reader() {
 
                   {font.coverage?.ok && !font.coverage.hebrew && (
                     <p className="rs-warn">
-                      הגופן הזה כולל אותיות לטיניות בלבד, ולכן העברית מוצגת בגופן אחר —
-                      כך ייתכן שגופן חדש נראה כמו הקודם.
-                      <button className="rs-warn-fix" onClick={() => updateReader({ fontFamily: 'hebrew-serif' })}>עברית + ניקוד</button>
+                      <b>אין בגופן הזה עברית.</b> היא מוצגת בגופן אחר, ולכן גופן חדש נראה כמו הקודם.
+                      <button className="rs-warn-fix" onClick={() => updateReader({ fontFamily: 'hebrew-serif' })}>החלף לגופן עם עברית</button>
                     </p>
                   )}
                   {font.coverage?.ok && font.coverage.hebrew && !font.coverage.niqqud && readerSettings.niqqud !== false && (
                     <p className="rs-warn">
-                      בגופן הזה אין סימני ניקוד. הניקוד עצמו יוצג בגופן אחר, ולכן עלול לשבת לא נכון מול האותיות.
+                      <b>אין בגופן הזה סימני ניקוד.</b> הם יוצגו בגופן אחר ויזוזו מהאותיות.
                       <button className="rs-warn-fix" onClick={() => updateReader({ fontFamily: 'hebrew-serif' })}>החלף לגופן עם ניקוד</button>
                     </p>
                   )}

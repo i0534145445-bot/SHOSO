@@ -1782,14 +1782,19 @@ svg { shape-rendering: geometricPrecision; }
   padding: 5px 8px;
   border-radius: 2px;
 }
+.rs-warn b { color: #fff; font-weight: 600; }
 .rs-warn-fix {
-  display: inline-block;
-  margin-inline-start: 6px;
-  color: #fff;
-  text-decoration: underline;
+  display: block;
+  margin-top: 5px;
+  padding: 3px 8px;
+  border: 1px solid rgba(224, 166, 60, 0.75);
+  border-radius: 2px;
+  background: rgba(224, 166, 60, 0.16);
+  color: #ffd9a0;
   font-size: 11.5px;
   cursor: pointer;
 }
+.rs-warn-fix:hover { background: rgba(224, 166, 60, 0.3); color: #fff; }
 .rs-fonts { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .rs-font-row {
   display: flex;
