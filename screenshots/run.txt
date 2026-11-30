@@ -1,4 +1,4 @@
-start 2026-11-30T22:13:03.417Z
+start 2026-11-30T22:25:28.988Z
 goto
 loaded
 rows ready
@@ -32,6 +32,7 @@ saved 25-reader-pages
 saved 26-reader-pages-next
 page turn: "1 מתוך 9" -> "2 מתוך 9"
 ok page turning
+FAIL arrow keys — Cannot access 'page' before initialization
 saved 27-reader-fonts
 reader fonts: 2 rows, 2 delete buttons, labels: Frank Ruhl Libre,Merriweather
 ok reader fonts
@@ -48,10 +49,10 @@ saved 35-font-rubik
 fonts: frank ""Frank Ruhl Libre", "Noto Serif Hebrew"," loaded=true width=313 · rubik "Rubik, "Noto Sans Hebrew", system-ui, sa" loaded=true width=341
 ok bundled fonts really change the page
 saved 31-random-card
-random card: "זיכרונות של ספרייה", description 343 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
+random card: "הבית על הגבעה", description 205 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
 saved 32-random-card-drag
 saved 33-random-card-next
-random swipe right: "זיכרונות של ספרייה" -> "The Library at the End of the World", saved to לקריאה: 1
+random swipe right: "הבית על הגבעה" -> "זיכרונות של ספרייה", saved to לקריאה: 2
 ok random card
 saved 09-authors
 ok authors
@@ -77,3 +78,4 @@ ok automatic reading
 saved 12-book-detail
 ok book detail
 done
+FAILED steps (1): arrow keys

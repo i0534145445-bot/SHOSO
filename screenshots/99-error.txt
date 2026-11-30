@@ -1,5 +1,5 @@
-step: draggable progress
-dragging the progress bar did not move the page
+step: arrow keys
+Cannot access 'page' before initialization
 {
   "rows": 0,
   "drawer": false,
