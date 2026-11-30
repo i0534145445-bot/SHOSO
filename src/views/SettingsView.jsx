@@ -195,13 +195,13 @@ export default function SettingsView() {
 
       <Section title="גופנים">
         <Row
-          label={isDesktop ? 'הוסף גופן לאפליקציה' : 'זמין באפליקציה המותקנת'}
+          label={isDesktop ? 'הוסף גופן לאפליקציה' : 'הוספת גופנים'}
           desc={isDesktop
             ? 'קובץ TTF · OTF · WOFF נשמר בתיקיית הנתונים ומופיע ברשימת הגופנים של הקורא'
             : 'בגרסת הדפדפן אין תיקיית נתונים להוסיף אליה גופנים'}
           onClick={isDesktop ? () => addAppFonts() : undefined}
         >
-          <IconPlus size={18} />
+          {isDesktop && <IconPlus size={18} />}
         </Row>
         <Row
           label="גופן הספר"
