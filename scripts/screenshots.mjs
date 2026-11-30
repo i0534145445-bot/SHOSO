@@ -275,7 +275,7 @@ try {
     const start = await top();
     await page.keyboard.press('ArrowLeft'); // Hebrew book: left is forward
     await page.waitForTimeout(700);
-    const page = await top();
+    const pageTop = await top();
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(400);
     const line = await top();
@@ -286,9 +286,9 @@ try {
     await page.waitForTimeout(900);
     const home = await top();
     await shot('36-arrows');
-    trace(`arrows: scrollTop ${start} → ← ${page} → ↓ ${line} → End ${end} → Home ${home}`);
-    if (!(page > start)) throw new Error('the forward arrow did not move the text');
-    if (!(line > page)) throw new Error('ArrowDown did not move the text');
+    trace(`arrows: scrollTop ${start} → ← ${pageTop} → ↓ ${line} → End ${end} → Home ${home}`);
+    if (!(pageTop > start)) throw new Error('the forward arrow did not move the text');
+    if (!(line > pageTop)) throw new Error('ArrowDown did not move the text');
     if (!(end > line)) throw new Error('End did not jump to the end of the book');
     if (!(home < end)) throw new Error('Home did not jump back');
 
