@@ -1,4 +1,4 @@
-library benchmark 2026-11-30T14:25:22.954Z
-   500 books · first paint 25 ms · rows in DOM 40 (all nodes 1365) · spacers 0 / 16330px · scrollbar 17758px · scroll 56 ms · filter+sort 2 ms (10 matches) · list update 26 ms
-  5000 books · first paint 27 ms · rows in DOM 60 (all nodes 2045) · spacers 5396 / 169974px · scrollbar 177508px · scroll 55 ms · filter+sort 10 ms (10 matches) · list update 18 ms
- 10000 books · first paint 27 ms · rows in DOM 60 (all nodes 2045) · spacers 86762 / 266108px · scrollbar 355008px · scroll 43 ms · filter+sort 23 ms (10 matches) · list update 22 ms
+library benchmark 2026-11-30T14:28:37.230Z
+   500 books · first paint 24 ms · rows in DOM 40 (all nodes 1365) · spacers 0 / 16330px · scrollbar 17758px · scroll 47 ms · filter+sort 2 ms (10 matches) · list update 27 ms
+  5000 books · first paint 26 ms · rows in DOM 60 (all nodes 2045) · spacers 5396 / 169974px · scrollbar 177508px · scroll 36 ms · filter+sort 7 ms (10 matches) · list update 24 ms
+ 10000 books · first paint 28 ms · rows in DOM 60 (all nodes 2045) · spacers 86762 / 266108px · scrollbar 355008px · scroll 39 ms · filter+sort 30 ms (10 matches) · list update 20 ms
