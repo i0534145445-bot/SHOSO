@@ -5,7 +5,7 @@ import {
 import {
   IconReadingNow, IconBooksDocs, IconStar, IconClock, IconDoubleCheck,
   IconAuthor, IconCollection, IconFormat, IconFolder, IconTrash,
-  IconSettings, IconFeedback, IconDownload,
+  IconSettings, IconFeedback, IconDownload, IconCasino,
 } from '../lib/icons.jsx';
 import Logo from './Logo.jsx';
 
@@ -23,6 +23,8 @@ const SECTIONS = [
   { id: 'toread', label: 'לקריאה', icon: IconClock },
   { id: 'haveread', label: 'נקראו', icon: IconDoubleCheck },
   { id: 'trash', label: 'אשפה', icon: IconTrash },
+  { sep: true },
+  { id: 'random', label: 'ספר אקראי', icon: IconCasino },
   { sep: true },
   { id: 'authors', label: 'מחברים', icon: IconAuthor },
   { id: 'genres', label: 'ז׳אנרים וסגנונות', icon: IconFormat },

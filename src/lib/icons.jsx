@@ -59,6 +59,11 @@ import raw_heartBorder from '@material-design-icons/svg/outlined/favorite_border
 import raw_book from '@material-design-icons/svg/filled/book.svg?raw';
 import raw_menu_book from '@material-design-icons/svg/filled/menu_book.svg?raw';
 import raw_refresh from '@material-design-icons/svg/filled/refresh.svg?raw';
+import raw_casino from '@material-design-icons/svg/filled/casino.svg?raw';
+import raw_shuffle from '@material-design-icons/svg/filled/shuffle.svg?raw';
+import raw_thumbUp from '@material-design-icons/svg/filled/thumb_up.svg?raw';
+import raw_thumbDown from '@material-design-icons/svg/filled/thumb_down.svg?raw';
+import raw_swipe from '@material-design-icons/svg/filled/swipe.svg?raw';
 import raw_devices from '@material-design-icons/svg/filled/devices.svg?raw';
 import raw_tune from '@material-design-icons/svg/filled/tune.svg?raw';
 import raw_storefront from '@material-design-icons/svg/filled/storefront.svg?raw';
@@ -169,6 +174,11 @@ export const IconBook = materialIcon(raw_book);
 /** An open book – the glyph for every "read this" action. */
 export const IconRead = materialIcon(raw_menu_book);
 export const IconRefresh = materialIcon(raw_refresh);
+export const IconCasino = materialIcon(raw_casino);
+export const IconShuffle = materialIcon(raw_shuffle);
+export const IconThumbUp = materialIcon(raw_thumbUp);
+export const IconThumbDown = materialIcon(raw_thumbDown);
+export const IconSwipe = materialIcon(raw_swipe);
 export const IconDevices = materialIcon(raw_devices);
 export const IconTune = materialIcon(raw_tune);
 export const IconStorefront = materialIcon(raw_storefront);

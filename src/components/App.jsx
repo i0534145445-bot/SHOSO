@@ -21,6 +21,7 @@ import CollectionDetail from '../views/CollectionDetail.jsx';
 import FoldersView from '../views/FoldersView.jsx';
 import BookDetail from '../views/BookDetail.jsx';
 import SettingsView from '../views/SettingsView.jsx';
+import RandomView from '../views/RandomView.jsx';
 import ToReadView from '../views/ToReadView.jsx';
 import HaveReadView from '../views/HaveReadView.jsx';
 import TrashView from '../views/TrashView.jsx';
@@ -49,6 +50,7 @@ const VIEWS = {
   folders: FoldersView,
   book: BookDetail,
   settings: SettingsView,
+  random: RandomView,
 };
 
 const isTyping = (el) =>

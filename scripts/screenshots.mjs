@@ -326,9 +326,44 @@ try {
     if (before === after || scrolled <= 0) throw new Error('dragging the progress bar did not move the book');
   });
 
+  await step('random card', async () => {
+    // The dice sheet: one book, its cover, its own blurb, and a real drag.
+    await clickTitle('חזרה (Esc)');
+    await page.waitForSelector('.vgrid', { timeout: 10000 });
+    await clickTitle('תפריט');
+    await clickDrawerItem('ספר אקראי');
+    await page.waitForSelector('.random-card.front', { timeout: 8000 });
+    await page.waitForTimeout(800); // the annotation is read out of the file
+    await shot('31-random-card');
+    const card = page.locator('.random-card.front');
+    const title = ((await card.locator('.random-title').textContent()) || '').trim();
+    const desc = ((await card.locator('.random-desc').textContent()) || '').trim();
+    const foot = ((await page.locator('.random-foot').textContent()) || '').replace(/\s+/g, ' ').trim();
+    trace(`random card: "${title}", description ${desc.length} chars, ${foot}`);
+    if (desc.length < 40) throw new Error('the card has no description');
+
+    const box = await card.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 150, box.y + box.height * 0.5, { steps: 10 });
+    await shot('32-random-card-drag');
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    const nextTitle = ((await page.locator('.random-card.front .random-title').textContent()) || '').trim();
+    await shot('33-random-card-next');
+    const saved = await page.evaluate(() => ((window.shosoDebug?.getState().toRead) || []).length);
+    trace(`random swipe right: "${title}" -> "${nextTitle}", saved to לקריאה: ${saved}`);
+    if (nextTitle === title) throw new Error('the deck did not deal the next book');
+    if (saved < 1) throw new Error('the swiped book was not saved to לקריאה');
+
+    // back to the library so the next steps start from the same place as before
+    await clickTitle('תפריט');
+    await clickDrawerItem('ספרים ומסמכים');
+    await page.waitForSelector('.vgrid', { timeout: 10000 });
+  });
+
   await step('authors', async () => {
     await showUi();
-    await clickTitle('חזרה (Esc)');
     await page.waitForSelector('.vgrid', { timeout: 10000 });
     await clickTitle('תפריט');
     await clickDrawerItem('מחברים');
