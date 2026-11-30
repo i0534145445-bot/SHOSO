@@ -1,10 +1,7 @@
-step: book detail
-locator.waitFor: Timeout 8000ms exceeded.
-Call log:
-  - waiting for locator('[title="תפריט"]').first() to be visible
-
+step: draggable progress
+dragging the progress bar did not move the page
 {
   "rows": 0,
   "drawer": false,
-  "text": ""
+  "text": "הספר הישן 1 פרק 1 – ההתחלה היא לא הייתה בטוחה ששמעה נכון, אבל משהו קטן זז בחדר הסמוך. הבוקר עלה לאט על פני העיר. אור זהוב שטף את הרחובות הצרים, והצללים התארכו על המדרכות האפורות. מרים עמדה ליד החלון, כוס תה חמה בידה, והביטה אל הנוף המוכר "
 }
