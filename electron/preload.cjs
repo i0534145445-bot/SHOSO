@@ -29,6 +29,11 @@ contextBridge.exposeInMainWorld('shoso', {
   // A book the user double-clicked (Windows "Open with").
 
   onOpenFiles: (cb) => on('open-files', cb),
+  openFilesAtLaunch: () => ipcRenderer.invoke('open-files:launch'),
+  // Fonts the reader added to the app (copied into the user data folder).
+  listFonts: () => ipcRenderer.invoke('fonts:list'),
+  addFonts: () => ipcRenderer.invoke('fonts:add'),
+  removeFont: (file) => ipcRenderer.invoke('fonts:remove', file),
   // Windows only lets the user choose a default app – this opens that page.
   openDefaultApps: () => ipcRenderer.invoke('shell:defaultApps'),
   loadState: () => ipcRenderer.invoke('state:load'),

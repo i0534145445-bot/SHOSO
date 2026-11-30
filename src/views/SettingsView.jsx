@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import {
   useStore, setTheme, updateReader, setState, getState, setSort,
   setLayout, importFolders, toast, COLOR_MODES, FONT_FAMILIES, rescanLibrary,
-  setScanOption,
+  setScanOption, fontOptions, addAppFonts, removeAppFont,
 } from '../lib/store.js';
 import { createDemoBooks } from '../lib/demo.js';
 import { IconChevron } from '../lib/icons.jsx';
-import { appInfo, openDefaultApps } from '../lib/platform.js';
+import { appInfo, openDefaultApps, isDesktop } from '../lib/platform.js';
+import { IconPlus, IconTrash } from '../lib/icons.jsx';
 import { VIEW_MODES } from '../components/BookList.jsx';
 
 /**
@@ -79,6 +80,7 @@ export default function SettingsView() {
   const folderCount = useStore((s) => s.folders.length);
   const scanStatus = useStore((s) => s.scanStatus);
   const scan = useStore((s) => s.scan);
+  const customFonts = useStore((s) => s.customFonts);
   const [loadingDemo, setLoadingDemo] = useState(false);
 
   const loadDemo = async () => {
@@ -143,7 +145,7 @@ export default function SettingsView() {
             value={reader.fontFamily}
             onChange={(e) => updateReader({ fontFamily: e.target.value })}
           >
-            {FONT_FAMILIES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+            {fontOptions().map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
         </Row>
         <Row label="גודל גופן" desc={`${reader.fontSize} נקודות`}>
@@ -160,6 +162,21 @@ export default function SettingsView() {
             onInc={() => updateReader({ lineHeight: Math.min(2.4, Number((reader.lineHeight + 0.1).toFixed(1))) })}
           />
         </Row>
+        <Row
+          label="מהירות קריאה אוטומטית"
+          desc="כמה מהר הקריאה האוטומטית גוללת את העמוד"
+          value={reader.autoScrollSpeed <= 12 ? 'איטית' : reader.autoScrollSpeed >= 45 ? 'מהירה' : 'בינונית'}
+        >
+          <input
+            className="settings-range"
+            type="range"
+            min="5"
+            max="60"
+            step="5"
+            value={reader.autoScrollSpeed ?? 20}
+            onChange={(e) => updateReader({ autoScrollSpeed: Number(e.target.value) })}
+          />
+        </Row>
         <Row label="שולי עמוד" desc={`${reader.margins}px מכל צד`} value={`${reader.margins}px`} />
         <Row label="יישור טקסט" desc="יישור לשני הצדדים">
           <Switch checked={reader.justify} onChange={(v) => updateReader({ justify: v })} />
@@ -174,6 +191,50 @@ export default function SettingsView() {
             </button>
           </div>
         </Row>
+      </Section>
+
+      <Section title="גופנים">
+        <Row
+          label={isDesktop ? 'הוסף גופן לאפליקציה' : 'זמין באפליקציה המותקנת'}
+          desc={isDesktop
+            ? 'קובץ TTF · OTF · WOFF נשמר בתיקיית הנתונים ומופיע ברשימת הגופנים של הקורא'
+            : 'בגרסת הדפדפן אין תיקיית נתונים להוסיף אליה גופנים'}
+          onClick={isDesktop ? () => addAppFonts() : undefined}
+        >
+          <IconPlus size={18} />
+        </Row>
+        <Row
+          label="גופן הספר"
+          desc="כשהספר מכיל גופן מוטבע משלו, הקורא משתמש בו כמו בקובץ המקורי"
+          value={reader.fontFamily === 'book' ? 'נבחר' : '—'}
+        />
+        <Row
+          label="עיצוב הספר"
+          desc="גדלים, נטיות ומרכוז שמגיעים מקובץ הספר"
+        >
+          <Switch
+            checked={reader.bookStyles !== false}
+            onChange={(v) => updateReader({ bookStyles: v })}
+          />
+        </Row>
+        {(customFonts || []).map((font) => (
+          <Row key={font.file} label={font.label} desc={font.file}>
+            <button
+              type="button"
+              className="icon-btn"
+              title="הסר את הגופן"
+              onClick={() => removeAppFont(font.file)}
+            >
+              <IconTrash size={17} />
+            </button>
+          </Row>
+        ))}
+        {!(customFonts || []).length && (
+          <Row
+            label="לא נוספו גופנים"
+            desc={isDesktop ? 'אפשר להוסיף כל קובץ גופן שקיים במחשב' : 'אין גופנים נוספים'}
+          />
+        )}
       </Section>
 
       <Section title="ספרייה">

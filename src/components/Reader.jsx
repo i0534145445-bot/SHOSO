@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   useStore, getState, bookById, closeBook, saveProgress, markFinished,
   addBookmark, removeBookmark, updateReader, addReadingTime, toast, setState,
-  addHighlight, removeHighlight,
+  addHighlight, removeHighlight, fontOptions,
 } from '../lib/store.js';
 import { readBookBuffer } from '../lib/platform.js';
 import { parseBookBuffer, searchChapters, renderPdfPage, loadPdf, DETECTED_ONLY_EXT, extOf } from '../lib/parsers.js';
-import { FONT_FAMILIES, COLOR_MODES } from '../lib/store.js';
+import { COLOR_MODES } from '../lib/store.js';
 import { useFullscreen, toggleFullscreen, exitFullscreen, isFullscreen } from '../lib/fullscreen.js';
 import {
   paintHighlights, stripNiqqudHtml, normalizeSpace, stripNiqqud, shortQuote, HIGHLIGHT_COLORS,
@@ -16,6 +16,7 @@ import {
   IconClose, IconZoomIn, IconZoomOut, IconStop,
   IconMore, IconSettings, IconBookmarkSolid, IconPause, IconPlay, IconColorLens,
   IconArrowDropDown, IconAddCircleOutline, IconRemoveCircleOutline,
+  IconChevron, IconChevronLeft,
 } from '../lib/icons.jsx';
 
 /** Readera's colour-mode swatches. */
@@ -51,10 +52,20 @@ export default function Reader() {
   const [tts, setTts] = useState({ playing: false, rate: 1 });
   const [moreOpen, setMoreOpen] = useState(false);
   const fullscreen = useFullscreen();
+  // Fonts the reader added to the app live in the settings screen, so the
+  // picker has to follow them.
+  useStore((s) => s.customFonts);
   const [ttsText, setTtsText] = useState('');
   const [selection, setSelection] = useState(null); // { quote, chapter, top, left }
 
   const scrollRef = useRef(null);
+  const clipRef = useRef(null);
+  const flowRef = useRef(null);
+  const pageStep = useRef(0);
+  const restoredPage = useRef('');
+  const [pageIdx, setPageIdx] = useState(0);
+  const [pageTotal, setPageTotal] = useState(1);
+  const [pageWidth, setPageWidth] = useState(0);
   const chapterRefs = useRef([]);
   const pdfCanvasRef = useRef(null);
   const pdfDocRef = useRef(null);
@@ -113,6 +124,7 @@ export default function Reader() {
   /* ---------- restore scroll position ---------- */
   useEffect(() => {
     if (!parsed || parsed.format === 'PDF' || !scrollRef.current) return;
+    if (readerSettings.mode === 'paginated') return; // pages are restored by page number
     const saved = getState().progress[book.id];
     if (saved?.scroll) {
       requestAnimationFrame(() => {
@@ -149,6 +161,113 @@ export default function Reader() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [measurePages, parsed?.format, parsed?.chapters?.length, readerSettings.fontSize, readerSettings.lineHeight, readerSettings.maxWidth, readerSettings.margins]);
+
+  /* ---------- real page turning (דפדוף) ----------
+   In "אופקי" the book flows into CSS columns exactly one screen wide, so a
+   turn is one column – the text never moves under the reader's eyes the way a
+   scroll does, and the book's own chapter breaks start a new page. */
+  const isPdf = parsed?.format === 'PDF';
+  const paged = !isPdf && readerSettings.mode === 'paginated';
+  const pageShift = parsed?.direction === 'rtl' ? 1 : -1;
+
+  const measurePaged = useCallback(() => {
+    const clip = clipRef.current;
+    const flow = flowRef.current;
+    if (!clip || !flow) return;
+    const width = clip.clientWidth;
+    if (!width) return;
+    setPageWidth((prev) => (prev === width ? prev : width));
+    pageStep.current = width;
+    const flowRect = flow.getBoundingClientRect();
+    let extent = width;
+    for (const child of flow.children) {
+      const rect = child.getBoundingClientRect();
+      extent = Math.max(extent, Math.abs(rect.left - flowRect.left) + rect.width, Math.abs(rect.right - flowRect.left));
+    }
+    const total = Math.max(1, Math.round(extent / width));
+    setPageTotal(total);
+    setPageIdx((prev) => Math.min(prev, total - 1));
+  }, []);
+
+  useEffect(() => {
+    if (!paged) return undefined;
+    measurePaged();
+    const onResize = () => measurePaged();
+    window.addEventListener('resize', onResize);
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined' && clipRef.current) {
+      observer = new ResizeObserver(onResize);
+      observer.observe(clipRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (observer) observer.disconnect();
+    };
+  }, [
+    paged, measurePaged, parsed, pageWidth,
+    readerSettings.fontSize, readerSettings.lineHeight, readerSettings.fontFamily,
+    readerSettings.margins, readerSettings.maxWidth, readerSettings.bookStyles,
+    readerSettings.niqqud, readerSettings.justify,
+  ]);
+
+  // Move the flow to the current page.
+  useEffect(() => {
+    const flow = flowRef.current;
+    if (!flow || !paged) return;
+    const offset = pageShift * pageIdx * (pageStep.current || pageWidth || 0);
+    flow.style.transform = `translateX(${offset}px)`;
+  }, [paged, pageIdx, pageTotal, pageWidth, pageShift, parsed]);
+
+  // Where does the reader start? The saved percentage of the book.
+  useEffect(() => {
+    if (!paged || !book?.id || pageTotal <= 1) return;
+    const mark = `${book.id}:${pageTotal}`;
+    if (restoredPage.current === mark) return;
+    restoredPage.current = mark;
+    const saved = Number(getState().progress[book.id]?.percent || 0);
+    if (!saved) return;
+    const target = Math.round(((pageTotal - 1) * saved) / 100);
+    setPageIdx(Math.max(0, Math.min(pageTotal - 1, target)));
+  }, [paged, book?.id, pageTotal]);
+
+  // Progress and the running chapter follow the page, not a scroll offset.
+  useEffect(() => {
+    if (!paged) return;
+    const flow = flowRef.current;
+    if (!flow) return;
+    const total = Math.max(1, pageTotal);
+    const pct = total > 1 ? Math.round((pageIdx / (total - 1)) * 100) : 0;
+    setPercent((prev) => (prev === pct ? prev : pct));
+    const flowRect = flow.getBoundingClientRect();
+    const width = pageStep.current || pageWidth || 1;
+    const mid = pageShift * (pageIdx + 0.5) * width;
+    let idx = 0;
+    chapterRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const left = el.getBoundingClientRect().left - flowRect.left;
+      if (left <= mid) idx = i;
+    });
+    setCurrentChapter(idx);
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      saveProgress(book.id, {
+        chapter: idx,
+        percent: pct,
+        page: pageIdx + 1,
+        totalPages: total,
+        totalChapters: parsed?.chapters?.length || 0,
+        finished: pct >= 99,
+      });
+      if (pct >= 99) markFinished(book.id);
+    }, 600);
+  }, [paged, pageIdx, pageTotal, pageWidth, book?.id, parsed]);
+
+  const turnPage = useCallback((dir) => {
+    setPageIdx((prev) => {
+      const next = Math.max(0, Math.min(Math.max(0, pageTotal - 1), prev + dir));
+      return next === prev ? prev : next;
+    });
+  }, [pageTotal]);
 
   /* ---------- scroll progress (EPUB/TXT/...) ---------- */
   const scrollFrame = useRef(0);
@@ -191,6 +310,20 @@ export default function Reader() {
       if (pct >= 99) markFinished(book.id);
     }, 600);
   }, [parsed, book?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ---------- paged wheel ---------- */
+  const wheelLock = useRef(0);
+  const onPagedWheel = useCallback((event) => {
+    if (!paged) return;
+    event.preventDefault();
+    const now = Date.now();
+    if (now - wheelLock.current < 280) return;
+    const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    if (Math.abs(delta) < 8) return;
+    wheelLock.current = now;
+    // wheel down (or swipe left) goes forward, matching the reading direction
+    turnPage(delta > 0 ? 1 : -1);
+  }, [paged, turnPage]);
 
   /* ---------- auto-hide UI ---------- */
   const pokeUi = useCallback(() => {
@@ -245,17 +378,32 @@ export default function Reader() {
     if (!parsed?.chapters) return;
     const next = Math.min(parsed.chapters.length - 1, Math.max(0, idx));
     setCurrentChapter(next);
+    const flow = flowRef.current;
+    if (readerSettings.mode === 'paginated' && flow) {
+      // the chapter starts a page – go to the page its column begins on
+      const ref = chapterRefs.current[next];
+      const step = pageStep.current || 1;
+      const flowLeft = flow.getBoundingClientRect().left;
+      const offset = ref ? Math.abs((parsed.direction === 'rtl' ? ref.getBoundingClientRect().right - flowLeft : ref.getBoundingClientRect().left - flowLeft)) : 0;
+      setPageIdx(Math.max(0, Math.round(offset / step)));
+      return;
+    }
     const ref = chapterRefs.current[next];
     if (ref && scrollRef.current) {
       scrollRef.current.scrollTo({ top: ref.offsetTop - 12, behavior: 'smooth' });
     }
-  }, [parsed]);
+  }, [parsed, readerSettings.mode]);
 
+  // One key, two modes: in "אופקי" it turns a page, in "אנכי" it scrolls a screen.
   const pageScroll = useCallback((dir) => {
+    if (readerSettings.mode === 'paginated') {
+      turnPage(dir);
+      return;
+    }
     const el = scrollRef.current;
     if (!el) return;
     el.scrollBy({ top: dir * el.clientHeight * 0.9, behavior: 'smooth' });
-  }, []);
+  }, [readerSettings.mode, turnPage]);
 
   /* ---------- highlights ---------- */
   const chapterOf = useCallback((node) => {
@@ -414,7 +562,8 @@ export default function Reader() {
 
   if (!book) return null;
 
-  const font = FONT_FAMILIES.find((f) => f.id === readerSettings.fontFamily) || FONT_FAMILIES[0];
+  const fontList = fontOptions();
+  const font = fontList.find((f) => f.id === readerSettings.fontFamily) || fontList[0];
   const readerStyle = {
     '--reader-font-size': `${readerSettings.fontSize}px`,
     '--reader-line-height': readerSettings.lineHeight,
@@ -424,7 +573,6 @@ export default function Reader() {
     '--reader-max-width': `${readerSettings.maxWidth}px`,
   };
 
-  const isPdf = parsed?.format === 'PDF';
   const tocItems = isPdf
     ? (parsed?.outline || []).map((o, i) => ({ title: o.title || `עמוד ${i + 1}`, page: o.dest ? null : i + 1 }))
     : (parsed?.toc || []);
@@ -691,10 +839,10 @@ export default function Reader() {
                 <div className="rs-block">
                   <div className="rs-cap">גופן</div>
                   <div className="rs-value-row">
-                    <span>{FONT_FAMILIES.find((f) => f.id === readerSettings.fontFamily)?.label}</span>
+                    <span>{fontList.find((f) => f.id === readerSettings.fontFamily)?.label || 'גופן הספר'}</span>
                     <IconArrowDropDown size={22} />
                     <select value={readerSettings.fontFamily} onChange={(e) => updateReader({ fontFamily: e.target.value })}>
-                      {FONT_FAMILIES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                      {fontList.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
                     </select>
                   </div>
                 </div>
@@ -773,6 +921,18 @@ export default function Reader() {
                 </div>
 
                 <div className="rs-block switch">
+                  <span>עיצוב הספר (גדלים, נטיות, מרכוז)</span>
+                  <label className="rs-switch">
+                    <input
+                      type="checkbox"
+                      checked={readerSettings.bookStyles !== false}
+                      onChange={(e) => updateReader({ bookStyles: e.target.checked })}
+                    />
+                    <i />
+                  </label>
+                </div>
+
+                <div className="rs-block switch">
                   <span>מקפים אוטומטיים</span>
                   <label className="rs-switch">
                     <input
@@ -808,20 +968,27 @@ export default function Reader() {
                   </label>
                 </div>
 
-                {readerSettings.autoScroll && (
-                  <div className="rs-block">
-                    <div className="rs-cap">מהירות גלילה</div>
-                    <input
-                      type="range"
-                      min="5"
-                      max="60"
-                      step="5"
-                      value={readerSettings.autoScrollSpeed ?? 20}
-                      style={{ '--pct': `${(((readerSettings.autoScrollSpeed ?? 20) - 5) / 55) * 100}%` }}
-                      onChange={(e) => updateReader({ autoScrollSpeed: Number(e.target.value) })}
-                    />
+                {/* The speed is set here whether or not reading is running, so
+                    it can be chosen before starting. */}
+                <div className="rs-block">
+                  <div className="rs-cap">
+                    מהירות קריאה אוטומטית
+                    <span className="rs-cap-value">
+                      {(readerSettings.autoScrollSpeed ?? 20) <= 12 ? 'איטית'
+                        : (readerSettings.autoScrollSpeed ?? 20) >= 45 ? 'מהירה'
+                          : 'בינונית'}
+                    </span>
                   </div>
-                )}
+                  <input
+                    type="range"
+                    min="5"
+                    max="60"
+                    step="5"
+                    value={readerSettings.autoScrollSpeed ?? 20}
+                    style={{ '--pct': `${(((readerSettings.autoScrollSpeed ?? 20) - 5) / 55) * 100}%` }}
+                    onChange={(e) => updateReader({ autoScrollSpeed: Number(e.target.value) })}
+                  />
+                </div>
 
                 <div className="rs-block switch">
                   <span>הקראה בקול</span>
@@ -885,29 +1052,84 @@ export default function Reader() {
           {!loading && !error && !isPdf && parsed && (
             <div
               ref={scrollRef}
-              className={`book-scroll ${readerSettings.justify ? 'justify' : ''} ${readerSettings.hyphenation ? 'hyphen' : ''} ${readerSettings.mode === 'paginated' ? 'paginated' : ''}`}
+              className={`book-scroll ${readerSettings.justify ? 'justify' : ''} ${readerSettings.hyphenation ? 'hyphen' : ''} ${paged ? 'pages' : ''} ${readerSettings.fontFamily === 'book' ? 'book-font' : ''}`}
               dir={parsed.direction || 'rtl'}
-              onScroll={onScroll}
+              onScroll={paged ? undefined : onScroll}
+              onWheel={paged ? onPagedWheel : undefined}
               onMouseUp={captureSelection}
               onTouchEnd={captureSelection}
               onClick={(e) => { pokeUi(e); onContentClick(e); }}
             >
-              <div className="book-page">
-                {renderedChapters.map((ch, i) => (
-                  <section
-                    key={ch.id || i}
-                    ref={(el) => { chapterRefs.current[i] = el; }}
-                    className="book-chapter"
-                    data-chapter={i}
+              {/* The book's own typography – a word larger than its sentence,
+                  italics, a centred chapter number, its embedded fonts. */}
+              {parsed.bookCss && readerSettings.bookStyles !== false && (
+                <style dangerouslySetInnerHTML={{ __html: parsed.bookCss }} />
+              )}
+              {paged ? (
+                <div className="book-pages-clip" ref={clipRef}>
+                  <div
+                    className="book-pages-flow"
+                    ref={flowRef}
+                    style={{ '--page-width': `${pageWidth || 900}px` }}
                   >
-                    <div dangerouslySetInnerHTML={{ __html: ch.html }} />
-                  </section>
-                ))}
-                <div className="book-end">
-                  <p>— סוף הספר —</p>
-                  <p className="dim">{parsed.chapters.length} פרקים · {percent}% נקראו</p>
+                    <div className="book-page">
+                      {renderedChapters.map((ch, i) => (
+                        <section
+                          key={ch.id || i}
+                          ref={(el) => { chapterRefs.current[i] = el; }}
+                          className="book-chapter"
+                          data-chapter={i}
+                        >
+                          <div dangerouslySetInnerHTML={{ __html: ch.html }} />
+                        </section>
+                      ))}
+                      <div className="book-end">
+                        <p>— סוף הספר —</p>
+                        <p className="dim">{parsed.chapters.length} פרקים · {percent}% נקראו</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="book-page">
+                  {renderedChapters.map((ch, i) => (
+                    <section
+                      key={ch.id || i}
+                      ref={(el) => { chapterRefs.current[i] = el; }}
+                      className="book-chapter"
+                      data-chapter={i}
+                    >
+                      <div dangerouslySetInnerHTML={{ __html: ch.html }} />
+                    </section>
+                  ))}
+                  <div className="book-end">
+                    <p>— סוף הספר —</p>
+                    <p className="dim">{parsed.chapters.length} פרקים · {percent}% נקראו</p>
+                  </div>
+                </div>
+              )}
+              {paged && (
+                <>
+                  <button
+                    className="page-turn next"
+                    onClick={() => turnPage(1)}
+                    title="העמוד הבא (←)"
+                    aria-label="העמוד הבא"
+                    disabled={pageIdx >= pageTotal - 1}
+                  >
+                    <IconChevronLeft size={26} />
+                  </button>
+                  <button
+                    className="page-turn prev"
+                    onClick={() => turnPage(-1)}
+                    title="העמוד הקודם (→)"
+                    aria-label="העמוד הקודם"
+                    disabled={pageIdx === 0}
+                  >
+                    <IconChevron size={26} />
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -918,7 +1140,9 @@ export default function Reader() {
         <span className="page-label">
           {isPdf
             ? `${pdfPage} מתוך ${parsed?.pageCount || '?'}`
-            : `${pageInfo.page} מתוך ${pageInfo.pages}`}
+            : paged
+              ? `${Math.min(pageIdx + 1, pageTotal)} מתוך ${pageTotal}`
+              : `${pageInfo.page} מתוך ${pageInfo.pages}`}
         </span>
         <div className="reader-progress">
           <div className="progress-track">
@@ -926,10 +1150,30 @@ export default function Reader() {
           </div>
           <span className="page-label dim" style={{ color: 'rgba(255,255,255,.8)' }}>{percent}%</span>
         </div>
+        {paged && (
+          <>
+            <button
+              className="icon-btn"
+              onClick={() => turnPage(-1)}
+              disabled={pageIdx === 0}
+              title="העמוד הקודם (→)"
+            >
+              <IconChevron size={20} />
+            </button>
+            <button
+              className="icon-btn"
+              onClick={() => turnPage(1)}
+              disabled={pageIdx >= pageTotal - 1}
+              title="העמוד הבא (←)"
+            >
+              <IconChevronLeft size={20} />
+            </button>
+          </>
+        )}
         <button
           className={`icon-btn ${readerSettings.autoScroll ? 'active' : ''}`}
           onClick={toggleAutoScroll}
-          title="קריאה אוטומטית (P)"
+          title={paged ? 'קריאה אוטומטית – עוברת לגלילה אנכית (P)' : 'קריאה אוטומטית (P)'}
         >
           {readerSettings.autoScroll ? <IconPause size={20} /> : <IconPlay size={20} />}
         </button>

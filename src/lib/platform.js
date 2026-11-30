@@ -153,6 +153,50 @@ export const onScanProgress = (cb) => (bridge ? bridge.onScanProgress(cb) : () =
 /** Books handed to the app by Explorer ("Open with" / double-click). */
 export const onOpenFiles = (cb) => (bridge?.onOpenFiles ? bridge.onOpenFiles(cb) : () => {});
 
+/** The files this launch was started with, if any. */
+export const openFilesAtLaunch = async () => {
+  if (!bridge?.openFilesAtLaunch) return [];
+  try {
+    const list = await bridge.openFilesAtLaunch();
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+};
+
+/* ---------------- user fonts ---------------- */
+
+/** Fonts the reader added to the app (desktop only – the browser has none). */
+export const listUserFonts = async () => {
+  if (!bridge?.listFonts) return [];
+  try {
+    const list = await bridge.listFonts();
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+};
+
+export const addUserFonts = async () => {
+  if (!bridge?.addFonts) return { fonts: [], added: 0 };
+  try {
+    const res = await bridge.addFonts();
+    return { fonts: Array.isArray(res?.fonts) ? res.fonts : [], added: Number(res?.added) || 0 };
+  } catch {
+    return { fonts: [], added: 0 };
+  }
+};
+
+export const removeUserFont = async (file) => {
+  if (!bridge?.removeFont) return [];
+  try {
+    const list = await bridge.removeFont(file);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+};
+
 /** The Windows page where the user picks the default app for book files. */
 export const openDefaultApps = async () => {
   if (!bridge?.openDefaultApps) return false;

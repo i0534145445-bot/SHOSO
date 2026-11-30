@@ -26,6 +26,7 @@ const COVER_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
  * lands in the library instead of being ignored.
  */
 const OPENABLE_EXT = new Set(['.epub', '.pdf', '.fb2', '.mobi', '.azw3', '.txt', '.html', '.htm', '.md']);
+const FONT_EXT = new Set(['.ttf', '.otf', '.woff', '.woff2']);
 
 function filesFromArgv(argv) {
   const out = [];
@@ -612,6 +613,52 @@ function registerIpc() {
     return res.canceled ? [] : res.filePaths;
   });
 
+  /* ---------------- user fonts ---------------- */
+  const fontsDir = () => path.join(userData(), 'fonts');
+  const listUserFonts = async () => {
+    const dir = fontsDir();
+    const names = await fsp.readdir(dir).catch(() => []);
+    return names
+      .filter((name) => FONT_EXT.has(path.extname(name).toLowerCase()))
+      .sort((a, b) => a.localeCompare(b, 'he'))
+      .map((name) => ({
+        file: name,
+        label: path.basename(name, path.extname(name)).replace(/[_-]+/g, ' ').trim() || name,
+        path: path.join(dir, name),
+      }));
+  };
+
+  ipcMain.handle('fonts:list', listUserFonts);
+
+  ipcMain.handle('fonts:add', async () => {
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'הוסף גופנים לאפליקציה',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'גופנים', extensions: ['ttf', 'otf', 'woff', 'woff2'] }],
+      buttonLabel: 'הוסף',
+    });
+    if (res.canceled) return { fonts: await listUserFonts(), added: 0 };
+    const dir = fontsDir();
+    await fsp.mkdir(dir, { recursive: true });
+    let added = 0;
+    for (const src of res.filePaths) {
+      const name = path.basename(src);
+      if (!FONT_EXT.has(path.extname(name).toLowerCase())) continue;
+      try {
+        await fsp.copyFile(src, path.join(dir, name));
+        added += 1;
+      } catch { /* a file we may not read */ }
+    }
+    return { fonts: await listUserFonts(), added };
+  });
+
+  ipcMain.handle('fonts:remove', async (_event, file) => {
+    if (typeof file === 'string' && FONT_EXT.has(path.extname(file).toLowerCase())) {
+      await fsp.unlink(path.join(fontsDir(), path.basename(file))).catch(() => {});
+    }
+    return listUserFonts();
+  });
+
   ipcMain.handle('dialog:pickFiles', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: 'בחר קבצי ספרים',
@@ -746,6 +793,10 @@ function registerIpc() {
 
   ipcMain.handle('window:isFullscreen', () => Boolean(mainWindow && mainWindow.isFullScreen()));
 
+  // The renderer asks before it restores the last read book: a file the user
+  // double-clicked must win over "carry on where you stopped".
+  ipcMain.handle('open-files:launch', () => launchFiles.slice());
+
   ipcMain.handle('window:minimize', () => mainWindow && mainWindow.minimize());
   ipcMain.handle('window:maximize', () => {
     if (!mainWindow) return false;
@@ -780,6 +831,8 @@ const resolveIcon = () => {
 };
 
 let pendingOpenFiles = [];
+/** The documents this launch was started with ("Open with SHOSO Books"). */
+const launchFiles = filesFromArgv(process.argv);
 
 /** Send document paths to the renderer once it can receive them. */
 function deliverOpenFiles(paths) {

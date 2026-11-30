@@ -216,6 +216,52 @@ try {
     await shot('23-after-fullscreen');
   });
 
+  await step('book typography', async () => {
+    // The demo EPUB carries its own stylesheet: a big word inside a sentence,
+    // a small one next to it, and a chapter number of its own.
+    await page.waitForSelector('.book-chapter .chapter-num', { timeout: 8000 });
+    await page.evaluate(() => {
+      const el = document.querySelector('.book-scroll');
+      if (el) el.scrollTop = 0;
+    });
+    await showUi();
+    await shot('24-book-typography');
+    const sizes = await page.evaluate(() => {
+      const big = document.querySelector('.book-chapter span.big');
+      const small = document.querySelector('.book-chapter span.small');
+      const num = document.querySelector('.book-chapter .chapter-num');
+      const px = (el) => (el ? Math.round(parseFloat(getComputedStyle(el).fontSize)) : 0);
+      return { big: px(big), small: px(small), num: px(num) };
+    });
+    trace(`book typography: big ${sizes.big}px, small ${sizes.small}px, chapter number ${sizes.num}px`);
+  });
+
+  await step('page turning', async () => {
+    await showUi();
+    await clickTitle('הגדרות קריאה (A)');
+    await page.waitForSelector('.reader-settings', { timeout: 6000 });
+    await page.locator('.reader-settings select').first().selectOption('paginated');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.book-pages-flow', { timeout: 6000 });
+    await page.waitForTimeout(600);
+    await showUi();
+    await shot('25-reader-pages');
+    const before = await page.locator('.page-label').first().textContent();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(700);
+    await showUi();
+    await shot('26-reader-pages-next');
+    const after = await page.locator('.page-label').first().textContent();
+    trace(`page turn: "${before}" -> "${after}"`);
+    if (before === after) throw new Error('the page did not turn');
+    // back to vertical reading for the rest of the run
+    await showUi();
+    await clickTitle('הגדרות קריאה (A)');
+    await page.waitForSelector('.reader-settings', { timeout: 6000 });
+    await page.locator('.reader-settings select').first().selectOption('scroll');
+    await page.keyboard.press('Escape');
+  });
+
   await step('authors', async () => {
     await showUi();
     await clickTitle('חזרה (Esc)');

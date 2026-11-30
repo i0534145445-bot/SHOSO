@@ -11,7 +11,7 @@ const CSP = [
   "media-src 'self' data: blob: shoso-media:",
   "style-src 'self' 'unsafe-inline'",
   "script-src 'self'",
-  "font-src 'self' data:",
+  "font-src 'self' data: shoso-media:",
   "connect-src 'self' data: blob: shoso-media:",
   "worker-src 'self' blob:",
   "child-src 'self' blob: shoso-media:",

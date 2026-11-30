@@ -9,7 +9,9 @@ import { registerFileHandle } from './platform.js';
 const EPUB_CHAPTERS = [
   {
     title: 'פרק 1 – ההתחלה',
-    body: `<h1>פרק 1 – ההתחלה</h1>
+    body: `<div class="chapter-num">1</div>
+<h1>פרק 1 – ההתחלה</h1>
+<p class="lead">הבוקר עלה לאט על פני העיר. אור <span class="big">זהוב</span> שטף את הרחובות הצרים, ו<span class="small">הצללים</span> התארכו על המדרכות האפורות.</p>
 <p>הבוקר עלה לאט על פני העיר. אור זהוב שטף את הרחובות הצרים, והצללים התארכו על המדרכות האפורות. מרים עמדה ליד החלון, כוס תה חמה בידה, והביטה אל הנוף המוכר כל כך – ועדיין, משהו היה שונה היום.</p>
 <p>היא הייתה בטוחה ששמעה קול מהחדר הסמוך. לא קול של אדם, אלא משהו אחר – כמו רשרוש של דפים מתהפכים, או אולי צעד קל על הרצפה. היא הניחה את הכוס על השולחן והלכה לאט אל הדלת.</p>
 <p>הדלת הייתה פתוחה מעט. היא דחפה אותה בעדינות, והחדר נגלה לפניה. על השולחן עמד ספר ישן, כריכתו חומה ובלויה, ודפיו פתוחים לרווחה. מרים התקרבה, וראתה שעל הדף כתוב משפט אחד בלבד: <em>"מי שקורא – חי פעמיים."</em></p>
@@ -92,6 +94,15 @@ async function buildDemoEpub() {
     `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
   );
   const oebps = zip.folder('OEBPS');
+  const DEMO_CSS = `/* the book's own typography – the reader keeps it */
+.chapter-num { font-size: 3.2em; font-weight: 700; text-align: center; margin: 0.1em 0 0.2em; }
+p.lead { font-size: 1.18em; font-weight: 700; }
+span.big { font-size: 2.1em; font-weight: 700; }
+span.small { font-size: 0.68em; }
+p.quote { font-style: italic; text-align: center; }
+`;
+  oebps.file('style.css', DEMO_CSS);
+
   const manifestItems = EPUB_CHAPTERS.map(
     (c, i) => `<item id="ch${i}" href="ch${i}.xhtml" media-type="application/xhtml+xml"/>`,
   ).join('\n');
@@ -110,6 +121,7 @@ async function buildDemoEpub() {
 <dc:identifier id="BookID">urn:uuid:shoso-demo-1</dc:identifier>
 </metadata>
 <manifest>
+<item id="css" href="style.css" media-type="text/css"/>
 ${manifestItems}
 <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
 </manifest>
@@ -134,7 +146,7 @@ ${spineItems}
     oebps.file(
       `ch${i}.xhtml`,
       `<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xml:lang="he" lang="he"><head><title>${c.title}</title></head><body>${c.body}</body></html>`,
+<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xml:lang="he" lang="he"><head><title>${c.title}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>${c.body}</body></html>`,
     );
   });
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });

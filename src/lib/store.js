@@ -21,7 +21,12 @@ import {
   pathForFile,
   onLibraryChanged,
   onOpenFiles,
+  openFilesAtLaunch,
+  listUserFonts,
+  addUserFonts,
+  removeUserFont,
 } from './platform.js';
+import { registerUserFonts, userFontFamily } from './userfonts.js';
 import { bookHaystack, matchesQuery, collate, normalize } from './format.js';
 import { bookGenres, genresList, booksOfGenre, parseGenreInput } from './genres.js';
 import { onCoverExtracted } from './covers.js';
@@ -37,6 +42,9 @@ export const COLOR_MODES = [
 ];
 /** The reader's font list, mirroring ReadEra's FONT FACE options. */
 export const FONT_FAMILIES = [
+  // The book's own embedded fonts, if it has any, come first: that is how the
+  // book was designed to look.
+  { id: 'book', label: 'גופן הספר', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif", book: true },
   { id: 'serif', label: 'Merriweather', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif" },
   { id: 'hebrew-serif', label: 'Noto Serif Hebrew', value: "'Noto Serif Hebrew', 'Merriweather', Georgia, serif" },
   { id: 'sans', label: 'Roboto', value: "'Roboto', 'Noto Sans Hebrew', system-ui, sans-serif" },
@@ -44,12 +52,23 @@ export const FONT_FAMILIES = [
   { id: 'mono', label: 'Monospace', value: "'Consolas', 'Courier New', monospace" },
 ];
 
+/** Bundled faces plus every font the reader added to the app. */
+export function fontOptions(settings = state) {
+  const custom = (settings.customFonts || []).map((font) => ({
+    id: `user:${font.file}`,
+    label: font.label || font.file,
+    value: `"${userFontFamily(font)}", 'Merriweather', 'Noto Serif Hebrew', Georgia, serif`,
+  }));
+  return [...FONT_FAMILIES, ...custom];
+}
+
 export const DEFAULT_READER = {
   theme: 'dark',
   fontSize: 18,
   fontWeight: 400,
   lineHeight: 1.7,
-  fontFamily: 'serif',
+  fontFamily: 'book',
+  bookStyles: true, // keep the book's own typography (sizes, italics, alignment)
   margins: 48,
   justify: false,
   hyphenation: true,
@@ -91,6 +110,8 @@ const DEFAULT_STATE = {
   reader: { ...DEFAULT_READER },
   scanStatus: null,
   toasts: [],
+  // Fonts the reader added to the app (desktop: read from the data folder).
+  customFonts: [],
 };
 
 let state = { ...DEFAULT_STATE };
@@ -268,6 +289,22 @@ export async function bootstrap() {
   if (patch.layout === 'thumbnails') patch.layout = 'thumbs';
   if (!['full', 'brief', 'thumbs', 'grid'].includes(patch.layout)) patch.layout = 'full';
 
+  // A book the user double-clicked in Explorer beats the restored position:
+  // the app used to reopen the previous book and leave the new file hidden.
+  const launch = await openFilesAtLaunch();
+  if (launch.length) {
+    patch.currentBookId = null;
+    patch.view = 'books';
+  }
+
+  // The fonts folder on disk is the truth; registering them here means the
+  // reader's font list is complete on the very first render.
+  if (isDesktop) {
+    const fonts = await listUserFonts();
+    patch.customFonts = fonts;
+    registerUserFonts(fonts);
+  }
+
   state = { ...state, ...patch };
   applyTheme();
   emit();
@@ -291,8 +328,9 @@ function followDisk() {
       rescanLibrary({ folders: [folder], silent: true }).catch(() => {});
     });
   }
-  // A book double-clicked in Explorer ("Open with SHOSO Books").
-  onOpenFiles?.((paths) => { importPaths(paths).catch(() => {}); });
+  // A book double-clicked in Explorer ("Open with SHOSO Books") – it goes into
+  // the library *and* opens; adding it silently left the reader on the old book.
+  onOpenFiles?.((paths) => { openPaths(paths).catch(() => {}); });
   // A cover drawn at display time (a PDF's first page) is kept with the book.
   onCoverExtracted((bookId, url) => setBookCover(bookId, url));
   if (state.scan.onStart && state.folders.length) {
@@ -675,6 +713,59 @@ export async function importPaths(paths) {
   const added = mergeBooks(scanned);
   toast(added.length ? `נוספו ${added.length} ספרים לספרייה` : 'לא נמצאו ספרים חדשים', added.length ? 'success' : 'info');
   return added.length;
+}
+
+/**
+ * Open book files the way Explorer hands them over: add them to the library and
+ * read the one the user picked. Without this the window kept showing whatever
+ * book was open last and the new file was only findable by searching.
+ */
+export async function openPaths(paths) {
+  const list = (paths || []).filter(Boolean);
+  if (!list.length) return 0;
+  let scanned = [];
+  try {
+    scanned = (await runScan(list)).books;
+  } catch {
+    scanned = [];
+  }
+  if (!scanned.length) {
+    toast('הקובץ הזה אינו ספר נתמך', 'error');
+    return 0;
+  }
+  const added = mergeBooks(scanned);
+  const target = scanned[0];
+  const inLibrary = state.books.find((b) => b.path === target.path) || target;
+  if (inLibrary?.id) {
+    openBookFrom(inLibrary.id, 'books');
+    toast(
+      added.length
+        ? `"${inLibrary.title || 'הספר'}" נוסף לספרייה ונפתח`
+        : `"${inLibrary.title || 'הספר'}" נפתח`,
+      'success',
+    );
+  }
+  return added.length;
+}
+
+/** Settings → גופנים: add font files to the app. */
+export async function addAppFonts() {
+  const { fonts, added } = await addUserFonts();
+  if (!fonts.length && !added) {
+    toast('לא נוספו גופנים', 'info');
+    return 0;
+  }
+  registerUserFonts(fonts);
+  setState({ customFonts: fonts });
+  toast(`נוספו ${added} גופנים`, 'success');
+  return added;
+}
+
+export async function removeAppFont(file) {
+  const fonts = await removeUserFont(file);
+  registerUserFonts(fonts);
+  setState({ customFonts: fonts, reader: { ...state.reader, fontFamily: 'book' } });
+  toast('הגופן הוסר', 'info');
 }
 
 export async function importFiles() {

@@ -8,6 +8,7 @@
  */
 
 import { escapeHtml, detectDirection } from './format.js';
+import { extractBookStyles } from './bookcss.js';
 
 /**
  * JSZip is ~95 kB and is only needed once an EPUB is actually opened, so it is
@@ -458,6 +459,22 @@ export async function parseEpub(buffer) {
     }
   }
 
+  // Fonts inside the book: blob URLs so @font-face can actually load them.
+  const fontUrls = new Map();
+  const fontByBase = new Map();
+  for (const [id, item] of manifest) {
+    if (/^font\//i.test(item.mediaType) || /font|opentype|truetype/i.test(item.mediaType) || /\.(ttf|otf|woff2?|eot)$/i.test(item.href)) {
+      const full = resolveHref(item.href);
+      const file = zip.file(full);
+      if (!file) continue;
+      const url = URL.createObjectURL(await file.async('blob'));
+      fontUrls.set(item.href, url);
+      fontUrls.set(full, url);
+      fontUrls.set(id, url);
+      fontByBase.set(full.split('/').pop().toLowerCase(), url);
+    }
+  }
+
   const imageCandidates = (href, opfDir, chapterPath) => {
     const chapterDir = chapterPath.slice(0, chapterPath.lastIndexOf('/') + 1);
     return [
@@ -489,6 +506,25 @@ export async function parseEpub(buffer) {
     spineDocs.map(({ file }) => file.async('string').catch(() => null)),
   );
 
+  // Stylesheets declared in the manifest, read up front (read lazily below too,
+  // for the ones a chapter links to without listing them).
+  const cssSources = [];
+  const cssPaths = new Set();
+  const manifestCss = [...manifest.values()].filter(
+    (item) => /text\/css/i.test(item.mediaType) || /\.css$/i.test(item.href),
+  );
+  await Promise.all(manifestCss.map(async (item) => {
+    const full = resolveHref(item.href);
+    if (cssPaths.has(full)) return;
+    const file = zip.file(full);
+    if (!file) return;
+    const text = await file.async('string').catch(() => null);
+    if (text) {
+      cssPaths.add(full);
+      cssSources.push({ text, path: full });
+    }
+  }));
+
   const chapters = [];
   for (let si = 0; si < spineDocs.length; si += 1) {
     const { item, full } = spineDocs[si];
@@ -497,8 +533,21 @@ export async function parseEpub(buffer) {
     const doc = new DOMParser().parseFromString(xhtml, 'application/xhtml+xml');
     // Title: first h1/h2 or <title>
     let chTitle = doc.querySelector('h1, h2')?.textContent.trim() || doc.querySelector('title')?.textContent.trim() || '';
-    // Clean: remove scripts/styles, rewrite img src to blob URLs
-    doc.querySelectorAll('script, style').forEach((el) => el.remove());
+    // The book's typography is kept (see bookcss.js) instead of thrown away.
+    doc.querySelectorAll('style').forEach((el) => {
+      if (el.textContent && el.textContent.trim()) cssSources.push({ text: el.textContent, path: full });
+      el.remove();
+    });
+    doc.querySelectorAll('link[rel~="stylesheet"]').forEach((el) => {
+      const href = el.getAttribute('href');
+      if (!href) return;
+      const path = normalizeZipPath(full.slice(0, full.lastIndexOf('/') + 1) + (() => { try { return decodeURIComponent(href); } catch { return href; } })());
+      if (cssSources.some((c) => c.path === path)) return;
+      const file = zip.file(path);
+      if (file) cssSources.push({ text: null, path, file });
+    });
+    // Clean: remove scripts and rewrite img src to blob URLs
+    doc.querySelectorAll('script').forEach((el) => el.remove());
     doc.querySelectorAll('img').forEach((img) => {
       const src = img.getAttribute('src') || img.getAttribute('xlink:href') || '';
       if (!src || /^data:/.test(src) || /^https?:/.test(src)) return;
@@ -532,6 +581,37 @@ export async function parseEpub(buffer) {
   if (!chapters.length) {
     throw new Error('לא נמצאו פרקים ב-EPUB');
   }
+
+  // Read any stylesheet a chapter linked to but the manifest did not list.
+  const pendingCss = cssSources.filter((entry) => entry.file);
+  await Promise.all(pendingCss.map(async (entry) => {
+    entry.text = await entry.file.async('string').catch(() => null);
+    delete entry.file;
+  }));
+
+  const resolveFontUrl = (raw, cssPath) => {
+    let href = String(raw || '').trim();
+    if (!href || /^(data:|https?:|blob:)/i.test(href)) return null;
+    try { href = decodeURIComponent(href); } catch { /* keep as written */ }
+    href = href.split('#')[0].split('?')[0];
+    const cssDir = cssPath.includes('/') ? cssPath.slice(0, cssPath.lastIndexOf('/') + 1) : '';
+    const candidates = [
+      normalizeZipPath(cssDir + href),
+      normalizeZipPath(opfDir + href),
+      normalizeZipPath(href),
+      href,
+    ];
+    for (const candidate of candidates) {
+      const hit = fontUrls.get(candidate);
+      if (hit) return hit;
+    }
+    return fontByBase.get(href.split('/').pop().toLowerCase()) || null;
+  };
+
+  const bookStyles = extractBookStyles(
+    cssSources.filter((entry) => entry.text),
+    resolveFontUrl,
+  );
   if (!toc.length) {
     toc = chapters.map((c) => ({ href: c.href, title: c.title }));
   }
@@ -547,6 +627,8 @@ export async function parseEpub(buffer) {
     toc,
     wordCount: countWords(allText),
     imageUrls,
+    bookCss: bookStyles.css,
+    bookFonts: bookStyles.fontFaces,
   };
 }
 

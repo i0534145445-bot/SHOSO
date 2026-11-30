@@ -1393,10 +1393,20 @@ svg { shape-rendering: geometricPrecision; }
   border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 .rs-cap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 11px;
   letter-spacing: 0.7px;
   color: #9aa0a6;
   margin-bottom: 7px;
+}
+.rs-cap-value { margin-inline-start: auto; color: var(--gold); letter-spacing: 0; }
+
+/* the same slider inside a settings row */
+.settings-range {
+  width: 150px;
+  accent-color: var(--gold);
 }
 
 .rs-value-row {
@@ -1541,23 +1551,91 @@ svg { shape-rendering: geometricPrecision; }
   line-height: var(--reader-line-height);
   padding: var(--reader-margin) 24px 80px;
 }
-.book-scroll.paginated {
-  scroll-snap-type: y mandatory;
+/* Real page turning ("דפדוף"): the book flows into columns exactly one screen
+   wide, so a turn is one column and the text never slides under the eye. Every
+   chapter starts a new page, the way a printed book does. */
+.book-scroll.pages {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
 }
-.book-scroll.paginated .book-page > .book-chapter { scroll-snap-align: start; }
+.book-pages-clip {
+  position: absolute;
+  inset: calc(var(--reader-margin) * 0.7) calc(var(--reader-margin) * 0.5) 26px;
+  max-width: var(--reader-max-width);
+  margin-inline: auto;
+  overflow: hidden;
+}
+.book-pages-flow {
+  height: 100%;
+  column-width: var(--page-width, 900px);
+  column-gap: 0;
+  column-fill: auto;
+  transition: transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.book-pages-flow .book-page { max-width: none; margin: 0; }
+.book-pages-flow .book-chapter { break-before: column; margin-bottom: 0; }
+.book-pages-flow .book-chapter:first-child { break-before: auto; }
+
+/* One visible page-turn control on each side; the reading direction decides
+   which side is "next". */
+.page-turn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: inherit;
+  opacity: 0.32;
+  transition: opacity 0.15s, background 0.15s;
+  background: rgba(128, 128, 128, 0.1);
+}
+.page-turn:hover:not(:disabled) { opacity: 0.95; background: rgba(128, 128, 128, 0.2); }
+.page-turn:disabled { opacity: 0.12; cursor: default; }
+.book-scroll[dir='rtl'] .page-turn.next { left: 2px; }
+.book-scroll[dir='rtl'] .page-turn.prev { right: 2px; }
+.book-scroll[dir='ltr'] .page-turn.next { right: 2px; }
+.book-scroll[dir='ltr'] .page-turn.prev { left: 2px; }
 .book-page { max-width: var(--reader-max-width); margin: 0 auto; }
 .book-scroll.justify .book-page { text-align: justify; }
 .book-scroll.hyphen .book-page { hyphens: auto; }
 .book-chapter { margin-bottom: 2.2em; }
-/* An EPUB brings its own font-family in inline styles. The reader chose a font
-   in the settings, so that choice wins over the file – headings and code keep
-   their own identity. */
+/* An EPUB brings its own font-family in inline styles. When the reader picked a
+   font in the settings, that choice wins over the file – but with "גופן הספר"
+   the book's own embedded fonts are used, so nothing is forced. */
 .book-chapter, .book-chapter * { font-family: inherit !important; }
+.book-scroll.book-font .book-chapter,
+.book-scroll.book-font .book-chapter * { font-family: revert !important; }
 .book-chapter code, .book-chapter pre, .book-chapter kbd, .book-chapter samp {
   font-family: 'Consolas', 'Courier New', monospace !important;
 }
-.book-chapter h1, .book-chapter h2 { font-size: 1.45em; margin: 1.1em 0 0.7em; line-height: 1.35; font-weight: 600; }
-.book-chapter h3 { font-size: 1.18em; margin: 1em 0 0.5em; }
+
+/* Chapter headings sit in the middle of the page, the way a printed chapter
+   title does – the book's own CSS may still override this. */
+.book-chapter > h1,
+.book-chapter > h2,
+.book-chapter > h3,
+.book-chapter > h4,
+.book-chapter > div > h1,
+.book-chapter > div > h2,
+.book-chapter > div > h3 {
+  text-align: center;
+}
+.book-chapter h1, .book-chapter h2 {
+  font-size: 1.5em;
+  margin: 1.5em 0 0.9em;
+  line-height: 1.35;
+  font-weight: 600;
+  text-align: center;
+}
+.book-chapter h3 { font-size: 1.2em; margin: 1.2em 0 0.6em; text-align: center; }
+.book-chapter p { text-wrap: pretty; }
+.book-chapter p + p { margin-top: 0; }
+.book-chapter img { display: block; }
 .book-chapter p { margin: 0 0 1em; }
 .book-chapter img { max-width: 100%; height: auto; margin: 1em auto; }
 .book-chapter a { color: var(--teal-light); }

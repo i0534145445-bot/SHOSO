@@ -103,6 +103,31 @@ describe('EPUB parsing (demo book)', () => {
     expect(result.direction).toBe('rtl');
   });
 
+  it('keeps the book\'s own typography and its embedded font', async () => {
+    const zip = new JSZip();
+    zip.file('mimetype', 'application/epub+zip');
+    zip.file('META-INF/container.xml', `<?xml version="1.0"?><container><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`);
+    zip.file('OEBPS/content.opf', `<?xml version="1.0"?><package><metadata><dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">ספר עם עיצוב</dc:title></metadata><manifest><item id="css" href="style.css" media-type="text/css"/><item id="font" href="fonts/My.ttf" media-type="font/ttf"/><item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/></spine></package>`);
+    zip.file('OEBPS/style.css', `@font-face { font-family: "My Book"; src: url("fonts/My.ttf") format("truetype"); }
+      p.lead { font-size: 1.6em; color: red; }
+      .drop { float: left; font-size: 3em; }
+      body { font-size: 999px; }`);
+    zip.file('OEBPS/fonts/My.ttf', 'fake-font-bytes');
+    zip.file('OEBPS/ch1.xhtml', `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><body><h1>פרק</h1><p class="lead">מילה <span class="drop">גדולה</span> ומילה קטנה</p></body></html>`);
+    const buffer = await zip.generateAsync({ type: 'arraybuffer' });
+    const result = await parseEpub(buffer);
+    expect(result.bookCss).toContain('@font-face');
+    expect(result.bookCss).toContain('font-family: "My Book"');
+    expect(result.bookCss).toContain('src: url("blob:');
+    expect(result.bookCss).toContain('.book-chapter p.lead');
+    expect(result.bookCss).toContain('font-size: 1.6em');
+    // a colour from the file must not fight the reader's theme
+    expect(result.bookCss).not.toContain('color: red');
+    // and a whole-document rule is never applied
+    expect(result.bookCss).not.toContain('999px');
+    expect(result.bookFonts).toBe(1);
+  });
+
   it('creates the demo library with a real EPUB, FB2 and several text books', async () => {
     const books = await createDemoBooks();
     expect(books.length).toBeGreaterThanOrEqual(3);
