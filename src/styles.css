@@ -2131,10 +2131,9 @@ kbd {
   width: 100%;
   max-width: 460px;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 .random-head-text h1 {
   display: flex;
@@ -2153,7 +2152,7 @@ kbd {
   max-width: 340px;
 }
 .random-head-text b { color: var(--text); font-weight: 600; }
-.random-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.random-head-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .random-filter {
   display: inline-flex;
   align-items: center;

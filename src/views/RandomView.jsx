@@ -293,18 +293,19 @@ export default function RandomView() {
             })}
           </div>
 
+          {/* In a RTL row "save" sits on the right, the side the card is dragged to. */}
           <div className="random-actions">
-            <button className="random-act skip" onClick={() => fly('skip')} title="דלג (חץ שמאלה)">
-              <IconThumbDown size={22} />
-              <span>דלג</span>
+            <button className="random-act save" onClick={() => fly('save')} title="שמור ל״לקריאה״ (חץ ימינה)">
+              <IconThumbUp size={22} />
+              <span>לקריאה</span>
             </button>
             <button className="random-act read" onClick={read} title="קרא עכשיו (Enter)">
               <IconBook size={22} />
               <span>קרא עכשיו</span>
             </button>
-            <button className="random-act save" onClick={() => fly('save')} title="שמור ל״לקריאה״ (חץ ימינה)">
-              <IconThumbUp size={22} />
-              <span>לקריאה</span>
+            <button className="random-act skip" onClick={() => fly('skip')} title="דלג (חץ שמאלה)">
+              <IconThumbDown size={22} />
+              <span>דלג</span>
             </button>
           </div>
 
