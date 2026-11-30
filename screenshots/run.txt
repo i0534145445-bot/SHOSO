@@ -1,4 +1,4 @@
-start 2026-11-30T20:27:03.091Z
+start 2026-11-30T20:40:45.948Z
 goto
 loaded
 rows ready
@@ -43,6 +43,12 @@ saved 30-reader-seek-drag
 seek: 3 chapter ticks, percent "13%" -> "98%", page "1 מתוך 4" -> "3 מתוך 4", scrollTop 1690px
 seek bubble during drag: shown
 ok draggable progress
+saved 31-random-card
+random card: "הבית על הגבעה", description 205 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
+saved 32-random-card-drag
+saved 33-random-card-next
+random swipe right: "הבית על הגבעה" -> "על הכתיבה", saved to לקריאה: 2
+ok random card
 saved 09-authors
 ok authors
 saved 17-genres
