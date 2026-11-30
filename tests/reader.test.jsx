@@ -94,3 +94,49 @@ describe('the font the reader picked', () => {
     unmount();
   }, 20000);
 });
+
+describe('arrow keys in the reader', () => {
+  it('jumps to the last and first chapter with End and Home', async () => {
+    const { container, unmount } = await openDemo();
+    fireEvent.keyDown(window, { key: 't' }); // contents panel
+    await waitFor(() => expect(container.querySelector('.toc-list')).toBeTruthy(), { timeout: 4000 });
+    const items = () => [...container.querySelectorAll('.toc-item')];
+    const active = () => items().findIndex((el) => el.classList.contains('active'));
+    expect(items().length).toBeGreaterThan(1);
+    expect(active()).toBe(0);
+
+    fireEvent.keyDown(window, { key: 'End' });
+    await waitFor(() => expect(active()).toBe(items().length - 1), { timeout: 4000 });
+
+    fireEvent.keyDown(window, { key: 'Home' });
+    await waitFor(() => expect(active()).toBe(0), { timeout: 4000 });
+    unmount();
+  }, 20000);
+
+  it('moves a chapter at a time with Ctrl and the forward arrow', async () => {
+    const { container, unmount } = await openDemo();
+    fireEvent.keyDown(window, { key: 't' });
+    await waitFor(() => expect(container.querySelector('.toc-list')).toBeTruthy(), { timeout: 4000 });
+    const active = () => [...container.querySelectorAll('.toc-item')]
+      .findIndex((el) => el.classList.contains('active'));
+    expect(active()).toBe(0);
+    // the demo book is Hebrew, so the forward arrow is the left one
+    fireEvent.keyDown(window, { key: 'ArrowLeft', ctrlKey: true });
+    await waitFor(() => expect(active()).toBe(1), { timeout: 4000 });
+    fireEvent.keyDown(window, { key: 'ArrowRight', ctrlKey: true });
+    await waitFor(() => expect(active()).toBe(0), { timeout: 4000 });
+    unmount();
+  }, 20000);
+
+  it('leaves the keys alone while a text field has focus', async () => {
+    const { container, unmount } = await openDemo();
+    fireEvent.keyDown(window, { key: 's' }); // search panel
+    await waitFor(() => expect(container.querySelector('.search-row input')).toBeTruthy(), { timeout: 4000 });
+    const input = container.querySelector('.search-row input');
+    input.focus();
+    const before = (getState().bookmarks[getState().currentBookId] || []).length;
+    fireEvent.keyDown(input, { key: 'b', bubbles: true });
+    expect((getState().bookmarks[getState().currentBookId] || []).length).toBe(before);
+    unmount();
+  }, 20000);
+});

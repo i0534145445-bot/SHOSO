@@ -79,6 +79,24 @@ export default function Reader() {
   const readingStart = useRef(Date.now());
   const uiTimer = useRef(null);
 
+  /* ---------- scrolling that also works without Element.scrollBy ---------- */
+  const scrollByTop = (el, delta, smooth = false) => {
+    if (!el) return;
+    if (typeof el.scrollBy === 'function') {
+      el.scrollBy({ top: delta, behavior: smooth ? 'smooth' : 'auto' });
+      return;
+    }
+    el.scrollTop = Math.max(0, (el.scrollTop || 0) + delta);
+  };
+  const scrollToTop = (el, top, smooth = true) => {
+    if (!el) return;
+    if (typeof el.scrollTo === 'function') {
+      el.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+      return;
+    }
+    el.scrollTop = Math.max(0, top);
+  };
+
   /* ---------- load book ---------- */
   useEffect(() => {
     if (!book) return;
@@ -184,6 +202,10 @@ export default function Reader() {
   const isPdf = parsed?.format === 'PDF';
   const paged = !isPdf && readerSettings.mode === 'paginated';
   const pageShift = parsed?.direction === 'rtl' ? 1 : -1;
+  // Which arrow key is "next" depends on the book, not on the app's language.
+  const rtlBook = parsed?.direction === 'rtl';
+  const nextArrow = rtlBook ? '←' : '→';
+  const prevArrow = rtlBook ? '→' : '←';
 
   const measurePaged = useCallback(() => {
     const clip = clipRef.current;
@@ -511,7 +533,7 @@ export default function Reader() {
     }
     const ref = chapterRefs.current[next];
     if (ref && scrollRef.current) {
-      scrollRef.current.scrollTo({ top: ref.offsetTop - 12, behavior: 'smooth' });
+      scrollToTop(scrollRef.current, ref.offsetTop - 12, true);
     }
   }, [parsed, readerSettings.mode]);
 
@@ -521,10 +543,21 @@ export default function Reader() {
       turnPage(dir);
       return;
     }
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollBy({ top: dir * el.clientHeight * 0.9, behavior: 'smooth' });
+    scrollByTop(scrollRef.current, dir * (scrollRef.current?.clientHeight || 0) * 0.9, true);
   }, [readerSettings.mode, turnPage]);
+
+  /** A line or two at a time – the ↑/↓ keys, and it must not feel like a jump. */
+  const lineScroll = useCallback((dir) => {
+    const step = Math.max(24, Math.round((readerSettings.fontSize || 18) * (readerSettings.lineHeight || 1.7) * 2));
+    scrollByTop(scrollRef.current, dir * step, false);
+  }, [readerSettings.fontSize, readerSettings.lineHeight]);
+
+  /** First/last chapter, and the page its column starts on. */
+  const goEdge = useCallback((where) => {
+    if (!parsed?.chapters?.length) return;
+    if (isPdf) { setPdfPage(where === 'start' ? 1 : Math.max(1, parsed.pageCount || 1)); return; }
+    goChapter(where === 'start' ? 0 : parsed.chapters.length - 1);
+  }, [parsed, isPdf, goChapter]);
 
   /* ---------- highlights ---------- */
   const chapterOf = useCallback((node) => {
@@ -638,23 +671,70 @@ export default function Reader() {
 
   /* ---------- keyboard ---------- */
   useEffect(() => {
+    /**
+     * Arrows follow the book, not the screen: in a Hebrew book the next page is
+     * to the left, in an English one to the right. And anything with its own
+     * arrow behaviour (a text field, the settings dropdowns, a slider) keeps
+     * it – stealing those keys broke the select boxes.
+     */
+    const ownsArrows = (el) => Boolean(el && (
+      el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'
+      || el.isContentEditable
+    ));
+    const nextPage = () => {
+      if (isPdf) setPdfPage((p) => Math.min(parsed.pageCount, p + 1));
+      else pageScroll(1);
+    };
+    const prevPage = () => {
+      if (isPdf) setPdfPage((p) => Math.max(1, p - 1));
+      else pageScroll(-1);
+    };
     const onKey = (e) => {
-      const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
-      if (typing) return;
+      if (ownsArrows(e.target) || ownsArrows(document.activeElement)) return;
+      const rtl = parsed?.direction === 'rtl';
+      const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+      const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        // Ctrl + the "next" arrow jumps a whole chapter, the way the shortcuts
+        // list always promised.
+        if (e.ctrlKey || e.metaKey) {
+          if (e.key === forward) { e.preventDefault(); goChapter(currentChapter + 1); }
+          else if (e.key === back) { e.preventDefault(); goChapter(currentChapter - 1); }
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         // Fullscreen hides every way out of the window, so Escape must mean
         // "leave fullscreen" before it means anything else.
         if (isFullscreen()) exitFullscreen();
         else if (panel) setPanel(null);
         else closeBook();
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageDown') {
+      } else if (e.key === forward || e.key === 'PageDown') {
         e.preventDefault();
-        if (parsed?.format === 'PDF') setPdfPage((p) => Math.min(parsed.pageCount, p + 1));
-        else pageScroll(1);
-      } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+        nextPage();
+      } else if (e.key === back || e.key === 'PageUp') {
         e.preventDefault();
-        if (parsed?.format === 'PDF') setPdfPage((p) => Math.max(1, p - 1));
-        else pageScroll(-1);
+        prevPage();
+      } else if (e.key === ' ' && e.shiftKey) {
+        e.preventDefault();
+        prevPage();
+      } else if (e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        nextPage();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (isPdf || paged) nextPage();
+        else lineScroll(1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (isPdf || paged) prevPage();
+        else lineScroll(-1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        goEdge('start');
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        goEdge('end');
       } else if (e.key === 'b' || e.key === 'B') {
         addBookmark(book.id, { chapter: currentChapter, scroll: scrollRef.current?.scrollTop || 0, page: pdfPage });
       } else if (e.key === 't' || e.key === 'T') {
@@ -671,7 +751,10 @@ export default function Reader() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [panel, parsed, pageScroll, book?.id, currentChapter, pdfPage, toggleAutoScroll]);
+  }, [
+    panel, parsed, pageScroll, lineScroll, goEdge, paged, isPdf,
+    book?.id, currentChapter, pdfPage, toggleAutoScroll,
+  ]);
 
   // Memoised: the niqqud pass rewrites every chapter's HTML, so it must not run
   // on each scroll tick.
@@ -1282,7 +1365,7 @@ export default function Reader() {
                   <button
                     className="page-turn next"
                     onClick={() => turnPage(1)}
-                    title="העמוד הבא (←)"
+                    title={`העמוד הבא (${nextArrow})`}
                     aria-label="העמוד הבא"
                     disabled={pageIdx >= pageTotal - 1}
                   >
@@ -1291,7 +1374,7 @@ export default function Reader() {
                   <button
                     className="page-turn prev"
                     onClick={() => turnPage(-1)}
-                    title="העמוד הקודם (→)"
+                    title={`העמוד הקודם (${prevArrow})`}
                     aria-label="העמוד הקודם"
                     disabled={pageIdx === 0}
                   >
@@ -1329,7 +1412,7 @@ export default function Reader() {
               className="icon-btn"
               onClick={() => turnPage(-1)}
               disabled={pageIdx === 0}
-              title="העמוד הקודם (→)"
+              title={`העמוד הקודם (${prevArrow})`}
             >
               <IconChevron size={20} />
             </button>
@@ -1337,7 +1420,7 @@ export default function Reader() {
               className="icon-btn"
               onClick={() => turnPage(1)}
               disabled={pageIdx >= pageTotal - 1}
-              title="העמוד הבא (←)"
+              title={`העמוד הבא (${nextArrow})`}
             >
               <IconChevronLeft size={20} />
             </button>

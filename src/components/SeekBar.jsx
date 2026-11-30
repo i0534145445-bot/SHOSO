@@ -75,9 +75,16 @@ export default function SeekBar({
     } catch { /* already released */ }
     setHover(null);
     onPointerMove(event);
+    // A mouse user who just dragged the bar means "carry on reading", not
+    // "give every arrow key to the slider": hand the keyboard back.
+    try { railRef.current?.blur?.(); } catch { /* nothing to blur */ }
   };
 
   const onKeyDown = (event) => {
+    // The bar only sees the arrows when it was reached with Tab. It stops the
+    // event so the reader does not also turn a page on the same press.
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+    event.stopPropagation();
     const step = event.shiftKey ? 0.1 : 0.02;
     if (event.key === 'ArrowRight') {
       event.preventDefault();

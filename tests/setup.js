@@ -28,3 +28,18 @@ if (typeof window.File !== 'undefined' && typeof window.File.prototype.arrayBuff
     });
   };
 }
+
+// jsdom has no element scrolling methods at all. The reader uses scrollBy /
+// scrollTo for the arrow keys, so give the tests the same surface Chromium
+// has – otherwise "press ↓" could never be asserted.
+if (typeof window.Element !== 'undefined' && typeof window.Element.prototype.scrollBy !== 'function') {
+  const clamp = (el, top) => Math.max(0, Number(top) || 0);
+  window.Element.prototype.scrollBy = function scrollBy(arg) {
+    const by = typeof arg === 'number' ? arg : (arg && arg.top) || 0;
+    this.scrollTop = clamp(this, this.scrollTop + by);
+  };
+  window.Element.prototype.scrollTo = function scrollTo(arg) {
+    const top = typeof arg === 'number' ? arg : (arg && arg.top) || 0;
+    this.scrollTop = clamp(this, top);
+  };
+}

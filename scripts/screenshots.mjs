@@ -263,6 +263,50 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await step('arrow keys', async () => {
+    // The reader must move with the arrows: pages in "אופקי", screens in "אנכי",
+    // and Home/End to the ends of the book – in the direction the book reads.
+    const top = () => page.evaluate(() => Math.round(document.querySelector('.book-scroll')?.scrollTop || 0));
+    await page.evaluate(() => {
+      const el = document.querySelector('.book-scroll');
+      if (el) el.scrollTop = 0;
+    });
+    await page.waitForTimeout(250);
+    const start = await top();
+    await page.keyboard.press('ArrowLeft'); // Hebrew book: left is forward
+    await page.waitForTimeout(700);
+    const page = await top();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(400);
+    const line = await top();
+    await page.keyboard.press('End');
+    await page.waitForTimeout(900);
+    const end = await top();
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(900);
+    const home = await top();
+    await shot('36-arrows');
+    trace(`arrows: scrollTop ${start} → ← ${page} → ↓ ${line} → End ${end} → Home ${home}`);
+    if (!(page > start)) throw new Error('the forward arrow did not move the text');
+    if (!(line > page)) throw new Error('ArrowDown did not move the text');
+    if (!(end > line)) throw new Error('End did not jump to the end of the book');
+    if (!(home < end)) throw new Error('Home did not jump back');
+
+    // Clicking the progress bar must not take the arrows away from the reader.
+    const bar = page.locator('.seek').last();
+    const box = await bar.boundingBox();
+    await page.mouse.click(box.x + box.width * 0.4, box.y + box.height / 2);
+    await page.waitForTimeout(300);
+    const focused = await page.evaluate(() => document.activeElement?.className || '');
+    const before = (await page.locator('.reader-progress .page-label').last().textContent()) || '';
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(700);
+    const after = (await page.locator('.reader-progress .page-label').last().textContent()) || '';
+    trace(`arrows after clicking the bar: focus "${focused}", percent "${before}" -> "${after}"`);
+    if (focused.includes('seek')) throw new Error('the progress bar swallowed the keyboard focus');
+    if (before === after) throw new Error('the arrow did nothing after clicking the bar');
+  });
+
   await step('reader fonts', async () => {
     // A machine with no font folder has no rows to show, so seed two: one that
     // covers Hebrew + niqqud, and a Latin-only face (the niqqud problem in the
