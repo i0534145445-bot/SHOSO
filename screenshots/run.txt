@@ -1,4 +1,4 @@
-start 2026-11-30T20:19:28.340Z
+start 2026-11-30T20:21:54.752Z
 goto
 loaded
 rows ready
@@ -40,9 +40,9 @@ font warning: הגופן הזה כולל אותיות לטיניות בלבד, �
 ok niqqud warning
 saved 29-reader-seek
 saved 30-reader-seek-drag
-seek: 3 chapter ticks, "1 מתוך 4" -> "1 מתוך 4"
+seek: 3 chapter ticks, percent "13%" -> "98%", page "1 מתוך 4" -> "3 מתוך 4", scrollTop 1690px
 seek bubble during drag: shown
-FAIL draggable progress — dragging the progress bar did not move the page
+ok draggable progress
 saved 09-authors
 ok authors
 saved 17-genres
@@ -67,4 +67,3 @@ ok automatic reading
 saved 12-book-detail
 ok book detail
 done
-FAILED steps (1): draggable progress
