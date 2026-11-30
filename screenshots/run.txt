@@ -1,4 +1,4 @@
-start 2026-11-30T14:19:46.359Z
+start 2026-11-30T14:22:11.809Z
 goto
 loaded
 rows ready
@@ -38,6 +38,7 @@ saved 17-genres
 saved 18-genre-books
 ok genres
 saved 10-settings
+saved 27-settings-fonts
 ok settings
 saved 11-trash
 ok trash
