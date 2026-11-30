@@ -1,4 +1,4 @@
-start 2026-11-30T14:17:18.170Z
+start 2026-11-30T14:19:46.359Z
 goto
 loaded
 rows ready
@@ -45,7 +45,7 @@ saved 01-reading-now
 ok reading now
 saved 13-selection
 ok selection
-selected 59 chars
+selected 56 chars
 saved 14-selection-bar
 selected 74 chars
 saved 15-highlights
