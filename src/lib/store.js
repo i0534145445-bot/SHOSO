@@ -52,10 +52,18 @@ export const FONT_FAMILIES = [
   // The book's own embedded fonts, if it has any, come first: that is how the
   // book was designed to look.
   { id: 'book', label: 'גופן הספר', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif", book: true, coverage: null },
-  { id: 'serif', label: 'Merriweather', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif", coverage: { ok: true, latin: true, hebrew: false, niqqud: false } },
-  { id: 'hebrew-serif', label: 'Noto Serif Hebrew', value: "'Noto Serif Hebrew', 'Merriweather', Georgia, serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
-  { id: 'sans', label: 'Roboto', value: "'Roboto', 'Noto Sans Hebrew', system-ui, sans-serif", coverage: { ok: true, latin: true, hebrew: false, niqqud: false } },
-  { id: 'hebrew-sans', label: 'Noto Sans Hebrew', value: "'Noto Sans Hebrew', 'Roboto', system-ui, sans-serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  // Hebrew-first faces. Each one is a genuinely different typeface, so picking
+  // it visibly changes the page – the coverage chip tells what the file has.
+  { id: 'frank', label: 'Frank Ruhl Libre', value: "'Frank Ruhl Libre', 'Noto Serif Hebrew', Georgia, serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  { id: 'hebrew-serif', label: 'Noto Serif Hebrew', value: "'Noto Serif Hebrew', 'Frank Ruhl Libre', Georgia, serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  { id: 'david', label: 'David Libre', value: "'David Libre', 'Noto Serif Hebrew', Georgia, serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  { id: 'heebo', label: 'Heebo', value: "'Heebo', 'Noto Sans Hebrew', system-ui, sans-serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  { id: 'hebrew-sans', label: 'Noto Sans Hebrew', value: "'Noto Sans Hebrew', 'Heebo', system-ui, sans-serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  { id: 'rubik', label: 'Rubik', value: "'Rubik', 'Noto Sans Hebrew', system-ui, sans-serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  // Latin-only faces: they still exist for English books, and the reader says
+  // so instead of pretending the Hebrew changed.
+  { id: 'serif', label: 'Merriweather (לטינית)', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif", coverage: { ok: true, latin: true, hebrew: false, niqqud: false } },
+  { id: 'sans', label: 'Roboto (לטינית)', value: "'Roboto', 'Noto Sans Hebrew', system-ui, sans-serif", coverage: { ok: true, latin: true, hebrew: false, niqqud: false } },
   { id: 'mono', label: 'Monospace', value: "'Consolas', 'Courier New', monospace", coverage: null },
 ];
 

@@ -34,11 +34,6 @@ const FONT_MIME = {
 const blobUrlFor = new Map(); // file -> blob: URL of the font's own bytes
 let lastFonts = [];
 
-const formatOf = (file) => {
-  const ext = String(file || '').split('.').pop().toLowerCase();
-  return FONT_MIME[ext] ? ` format("${ext}")` : '';
-};
-
 export function registerUserFonts(fonts) {
   if (typeof document === 'undefined') return;
   lastFonts = fonts || [];
@@ -50,10 +45,19 @@ export function registerUserFonts(fonts) {
   }
   style.textContent = lastFonts
     .map((font) => {
-      const blob = blobUrlFor.get(font.file);
-      const url = blob || mediaUrl(font.path);
-      return `@font-face { font-family: "${userFontFamily(font)}"; src: url("${url}")${formatOf(font.file)}; font-display: swap; }`;
+      // Same-origin blob first (it always loads); the media URL stays as the
+      // second source so a face still arrives if the bytes were never fetched.
+      const sources = [blobUrlFor.get(font.file), mediaUrl(font.path)]
+        .filter(Boolean)
+        .filter((url, i, all) => all.indexOf(url) === i)
+        .map((url) => `url("${url}")`);
+      if (!sources.length) return '';
+      // No format() keyword: "ttf"/"otf" are invalid there and Chromium then
+      // skips the source altogether – which is exactly how a chosen font
+      // silently became the fallback face.
+      return `@font-face { font-family: "${userFontFamily(font)}"; src: ${sources.join(', ')}; font-display: swap; }`;
     })
+    .filter(Boolean)
     .join('\n');
 }
 

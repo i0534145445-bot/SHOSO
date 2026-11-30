@@ -1542,6 +1542,10 @@ svg { shape-rendering: geometricPrecision; }
 
 .reader-content { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 
+/* Until the saved position is applied the text is laid out but invisible, so
+   opening a book never flashes page 1 – the cover picture – at full size. */
+.book-scroll.pending { visibility: hidden; }
+
 .book-scroll {
   flex: 1;
   overflow-y: auto;

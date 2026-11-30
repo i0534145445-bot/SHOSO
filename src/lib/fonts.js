@@ -36,3 +36,29 @@ import '@fontsource/noto-serif-hebrew/hebrew-400.css';
 import '@fontsource/noto-serif-hebrew/hebrew-700.css';
 import '@fontsource/noto-serif-hebrew/latin-400.css';
 import '@fontsource/noto-serif-hebrew/latin-700.css';
+
+/* Reader — the faces that make the font picker worth using.
+   Before these, every Hebrew choice rendered in Noto Serif/Sans Hebrew: the
+   Latin-only faces fell back to them, so "בחרתי גופן אחר" changed nothing on
+   screen. These four are Hebrew-first (and carry niqqud), and each looks
+   different: classical serif, bookish serif, humanist sans, rounded sans.
+   The Hebrew subsets are 5–12 KB each, so the whole picker adds ~90 KB. */
+import '@fontsource/frank-ruhl-libre/hebrew-400.css';
+import '@fontsource/frank-ruhl-libre/hebrew-700.css';
+import '@fontsource/frank-ruhl-libre/latin-400.css';
+import '@fontsource/frank-ruhl-libre/latin-700.css';
+
+import '@fontsource/david-libre/hebrew-400.css';
+import '@fontsource/david-libre/hebrew-700.css';
+import '@fontsource/david-libre/latin-400.css';
+import '@fontsource/david-libre/latin-700.css';
+
+import '@fontsource/heebo/hebrew-400.css';
+import '@fontsource/heebo/hebrew-700.css';
+import '@fontsource/heebo/latin-400.css';
+import '@fontsource/heebo/latin-700.css';
+
+import '@fontsource/rubik/hebrew-400.css';
+import '@fontsource/rubik/hebrew-700.css';
+import '@fontsource/rubik/latin-400.css';
+import '@fontsource/rubik/latin-700.css';

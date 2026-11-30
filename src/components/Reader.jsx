@@ -68,6 +68,10 @@ export default function Reader() {
   const [pageIdx, setPageIdx] = useState(0);
   const [pageTotal, setPageTotal] = useState(1);
   const [pageWidth, setPageWidth] = useState(0);
+  // The text stays invisible until the saved position has been applied: the
+  // first paint must not show page 1 (often the cover picture, huge) and then
+  // jump to where the reader actually was.
+  const [positioned, setPositioned] = useState(false);
   const chapterRefs = useRef([]);
   const pdfCanvasRef = useRef(null);
   const pdfDocRef = useRef(null);
@@ -82,6 +86,7 @@ export default function Reader() {
     setLoading(true);
     setError(null);
     setParsed(null);
+    setPositioned(false);
     readingStart.current = Date.now();
     (async () => {
       try {
@@ -125,15 +130,23 @@ export default function Reader() {
 
   /* ---------- restore scroll position ---------- */
   useEffect(() => {
-    if (!parsed || parsed.format === 'PDF' || !scrollRef.current) return;
+    if (!parsed) return;
+    if (parsed.format === 'PDF') { setPositioned(true); return; }
     if (readerSettings.mode === 'paginated') return; // pages are restored by page number
     const saved = getState().progress[book.id];
-    if (saved?.scroll) {
-      requestAnimationFrame(() => {
-        if (scrollRef.current) scrollRef.current.scrollTop = saved.scroll;
-      });
-    }
-  }, [parsed?.format]); // eslint-disable-line react-hooks/exhaustive-deps
+    requestAnimationFrame(() => {
+      if (scrollRef.current && saved?.scroll) scrollRef.current.scrollTop = saved.scroll;
+      setPositioned(true);
+    });
+  }, [parsed?.format, readerSettings.mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Never keep the text hidden because a restore did not happen (empty book,
+  // a format without a saved position…): show it shortly after all.
+  useEffect(() => {
+    if (!parsed || positioned) return undefined;
+    const id = setTimeout(() => setPositioned(true), 320);
+    return () => clearTimeout(id);
+  }, [parsed, positioned]);
 
   /* ---------- PDF rendering ---------- */
   useEffect(() => {
@@ -222,14 +235,16 @@ export default function Reader() {
 
   // Where does the reader start? The saved percentage of the book.
   useEffect(() => {
-    if (!paged || !book?.id || pageTotal <= 1) return;
+    if (!paged || !book?.id) return;
+    if (pageTotal <= 1) { setPositioned(true); return; }
     const mark = `${book.id}:${pageTotal}`;
     if (restoredPage.current === mark) return;
     restoredPage.current = mark;
     const saved = Number(getState().progress[book.id]?.percent || 0);
-    if (!saved) return;
+    if (!saved) { setPositioned(true); return; }
     const target = Math.round(((pageTotal - 1) * saved) / 100);
     setPageIdx(Math.max(0, Math.min(pageTotal - 1, target)));
+    setPositioned(true);
   }, [paged, book?.id, pageTotal]);
 
   // Progress and the running chapter follow the page, not a scroll offset.
@@ -959,13 +974,13 @@ export default function Reader() {
                     </select>
                   </div>
 
-                  {font.coverage?.ok && !font.coverage.hebrew && (
+                  {font.coverage?.ok && !font.coverage.hebrew && parsed?.direction === 'rtl' && (
                     <p className="rs-warn">
                       <b>אין בגופן הזה עברית.</b> היא מוצגת בגופן אחר, ולכן גופן חדש נראה כמו הקודם.
                       <button className="rs-warn-fix" onClick={() => updateReader({ fontFamily: 'hebrew-serif' })}>החלף לגופן עם עברית</button>
                     </p>
                   )}
-                  {font.coverage?.ok && font.coverage.hebrew && !font.coverage.niqqud && readerSettings.niqqud !== false && (
+                  {font.coverage?.ok && font.coverage.hebrew && !font.coverage.niqqud && readerSettings.niqqud !== false && parsed?.direction === 'rtl' && (
                     <p className="rs-warn">
                       <b>אין בגופן הזה סימני ניקוד.</b> הם יוצגו בגופן אחר ויזוזו מהאותיות.
                       <button className="rs-warn-fix" onClick={() => updateReader({ fontFamily: 'hebrew-serif' })}>החלף לגופן עם ניקוד</button>
@@ -1206,7 +1221,7 @@ export default function Reader() {
           {!loading && !error && !isPdf && parsed && (
             <div
               ref={scrollRef}
-              className={`book-scroll ${readerSettings.justify ? 'justify' : ''} ${readerSettings.hyphenation ? 'hyphen' : ''} ${paged ? 'pages' : ''} ${readerSettings.fontFamily === 'book' ? 'book-font' : ''}`}
+              className={`book-scroll ${readerSettings.justify ? 'justify' : ''} ${readerSettings.hyphenation ? 'hyphen' : ''} ${paged ? 'pages' : ''} ${readerSettings.fontFamily === 'book' ? 'book-font' : ''} ${positioned ? '' : 'pending'}`}
               dir={parsed.direction || 'rtl'}
               onScroll={paged ? undefined : onScroll}
               onWheel={paged ? onPagedWheel : undefined}

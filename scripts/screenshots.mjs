@@ -326,6 +326,64 @@ try {
     if (before === after || scrolled <= 0) throw new Error('dragging the progress bar did not move the book');
   });
 
+  await step('bundled fonts really change the page', async () => {
+    // The complaint was that choosing another font changed nothing. Prove it
+    // with the real page: the computed family, the loaded face, and a measured
+    // width for the same Hebrew sentence in both faces.
+    const openSettings = async () => {
+      await showUi();
+      await clickTitle('הגדרות קריאה (A)');
+      await page.waitForSelector('.reader-settings', { timeout: 6000 });
+    };
+    const pick = async (id) => {
+      await page.locator('.rs-block', { hasText: 'גופן' }).first().locator('select').selectOption(id);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(600);
+    };
+    const sample = () => page.evaluate(async () => {
+      await document.fonts.ready;
+      const ctx = document.createElement('canvas').getContext('2d');
+      const width = (family) => {
+        ctx.font = `32px ${family}, serif`;
+        return Math.round(ctx.measureText('שלום עולם, ניקוד: בְּרֵאשִׁית').width);
+      };
+      const chapter = document.querySelector('.book-chapter p') || document.querySelector('.book-chapter');
+      return {
+        computed: getComputedStyle(chapter).fontFamily,
+        frankLoaded: document.fonts.check('16px "Frank Ruhl Libre"'),
+        rubikLoaded: document.fonts.check('16px "Rubik"'),
+        frankWidth: width('"Frank Ruhl Libre"'),
+        rubikWidth: width('"Rubik"'),
+      };
+    });
+
+    // the previous step dragged the bar to the end of the book – start at the top
+    await page.evaluate(() => {
+      const el = document.querySelector('.book-scroll');
+      if (el) el.scrollTop = 0;
+    });
+    await page.waitForTimeout(300);
+
+    await openSettings();
+    await pick('frank');
+    await shot('34-font-frank');
+    const a = await sample();
+
+    await openSettings();
+    await pick('rubik');
+    await shot('35-font-rubik');
+    const b = await sample();
+
+    trace(`fonts: frank "${a.computed.slice(0, 40)}" loaded=${a.frankLoaded} width=${a.frankWidth} · rubik "${b.computed.slice(0, 40)}" loaded=${b.rubikLoaded} width=${b.rubikWidth}`);
+    if (!a.computed.includes('Frank Ruhl Libre')) throw new Error('the chosen font never reached the page');
+    if (!b.computed.includes('Rubik')) throw new Error('the second font never reached the page');
+    if (!a.frankLoaded || !b.rubikLoaded) throw new Error('the bundled faces are not loaded');
+    if (a.frankWidth === b.rubikWidth) throw new Error('both faces render at the same width');
+
+    await openSettings();
+    await pick('book');
+  });
+
   await step('random card', async () => {
     // The dice sheet: one book, its cover, its own blurb, and a real drag.
     await clickTitle('חזרה (Esc)');

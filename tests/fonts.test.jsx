@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   registerUserFonts, registerUserFontBlob, forgetUserFont, userFontFamily,
 } from '../src/lib/userfonts.js';
-import { getState, setState, fontOptions, removeAppFont } from '../src/lib/store.js';
+import {
+  getState, setState, fontOptions, removeAppFont, FONT_FAMILIES,
+} from '../src/lib/store.js';
 
 /**
  * Every font file has to be its own @font-face: when two files shared a family
@@ -55,6 +57,15 @@ describe('registerUserFonts', () => {
     expect(styleText()).not.toContain(userFontFamily(a));
   });
 
+  it('never writes a format() keyword Chromium would skip', () => {
+    // format("ttf")/format("otf") are not valid CSS keywords: the browser then
+    // treats the source as unsupported and the face never loads, which is how
+    // "I chose another font" ended up showing the same fallback every time.
+    registerUserFonts([font('Frank.ttf', 'Frank')]);
+    expect(styleText()).not.toMatch(/format\(/);
+    expect(styleText()).toMatch(/url\("/);
+  });
+
   it('prefers the same-origin blob URL once the bytes are known', () => {
     const created = [];
     const revoked = [];
@@ -95,6 +106,27 @@ describe('fontOptions', () => {
     expect(option.coverage).toEqual(coverage);
     expect(option.custom).toBe(true);
     setState({ customFonts: [] });
+  });
+});
+
+describe('the bundled faces', () => {
+  it('gives every Hebrew-capable font its own first family', () => {
+    const hebrew = FONT_FAMILIES.filter((f) => f.coverage?.hebrew);
+    expect(hebrew.length).toBeGreaterThanOrEqual(4);
+    const firsts = hebrew.map((f) => f.value.split(',')[0].replace(/["']/g, '').trim());
+    expect(new Set(firsts).size).toBe(firsts.length);
+  });
+
+  it('says plainly which faces have no Hebrew', () => {
+    FONT_FAMILIES.filter((f) => f.coverage && !f.coverage.hebrew).forEach((f) => {
+      expect(f.label).toContain('לטינית');
+    });
+  });
+
+  it('offers a family for every bundled face', () => {
+    const ids = FONT_FAMILIES.map((f) => f.id);
+    ['book', 'frank', 'hebrew-serif', 'david', 'heebo', 'hebrew-sans', 'rubik', 'serif', 'sans', 'mono']
+      .forEach((id) => expect(ids).toContain(id));
   });
 });
 

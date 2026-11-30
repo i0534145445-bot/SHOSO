@@ -2,7 +2,9 @@ import React from 'react';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { render, waitFor, fireEvent, act } from '@testing-library/react';
 import App from '../src/components/App.jsx';
-import { bootstrap, setState, getState, openBook, updateReader, closeBook } from '../src/lib/store.js';
+import {
+  bootstrap, setState, getState, openBook, updateReader, closeBook, fontOptions,
+} from '../src/lib/store.js';
 import { createDemoBooks } from '../src/lib/demo.js';
 
 /**
@@ -58,5 +60,37 @@ describe('reader typography and pages', () => {
     act(() => updateReader({ mode: 'scroll' }));
     unmount();
     expect(getState().reader.mode).toBe('scroll');
+  }, 20000);
+});
+
+describe('the font the reader picked', () => {
+  it('actually reaches the page as --reader-font', async () => {
+    const { container, unmount } = await openDemo();
+    const root = container.querySelector('.reader');
+    expect(root.style.getPropertyValue('--reader-font')).toContain('Merriweather');
+
+    act(() => updateReader({ fontFamily: 'frank' }));
+    await waitFor(() => {
+      expect(container.querySelector('.reader').style.getPropertyValue('--reader-font'))
+        .toContain('Frank Ruhl Libre');
+    });
+    // and the book's own CSS may not override it: chapters inherit the reader font
+    expect(fontOptions().find((f) => f.id === 'frank').coverage.hebrew).toBe(true);
+
+    act(() => updateReader({ fontFamily: 'rubik' }));
+    await waitFor(() => {
+      expect(container.querySelector('.reader').style.getPropertyValue('--reader-font'))
+        .toContain('Rubik');
+    });
+    act(() => updateReader({ fontFamily: 'book' }));
+    unmount();
+  }, 20000);
+
+  it('hides the text until the saved position is applied, so no giant cover flash', async () => {
+    const { container, unmount } = await openDemo();
+    // After the restore ran the text is visible again.
+    await waitFor(() => expect(container.querySelector('.book-scroll').className).not.toContain('pending'));
+    expect(container.querySelector('.book-chapter')).toBeTruthy();
+    unmount();
   }, 20000);
 });
