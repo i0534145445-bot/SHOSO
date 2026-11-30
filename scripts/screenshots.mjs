@@ -305,20 +305,25 @@ try {
     const box = await bar.boundingBox();
     const ticks = await page.locator('.seek-tick').count();
     await shot('29-reader-seek');
-    const before = (await page.locator('.page-label').first().textContent()) || '';
-    // tap the middle of the bar: right-to-left, so the middle is page ~half
+    const before = (await page.locator('.reader-progress .page-label').last().textContent()) || '';
+    const pageBefore = (await page.locator('.page-label').first().textContent()) || '';
+    // Press in the middle of the bar, then drag to the far left – in a
+    // right-to-left reader that is the end of the book.
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(150);
     await shot('30-reader-seek-drag');
-    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.move(box.x + box.width * 0.02, box.y + box.height / 2, { steps: 8 });
     await page.mouse.up();
-    await page.waitForTimeout(500);
-    const after = (await page.locator('.page-label').first().textContent()) || '';
-    trace(`seek: ${ticks} chapter ticks, "${before}" -> "${after}"`);
+    await page.waitForTimeout(600);
+    const after = (await page.locator('.reader-progress .page-label').last().textContent()) || '';
+    const pageAfter = (await page.locator('.page-label').first().textContent()) || '';
+    const scrolled = await page.evaluate(() => Math.round(document.querySelector('.book-scroll')?.scrollTop || 0));
+    trace(`seek: ${ticks} chapter ticks, percent "${before}" -> "${after}", page "${pageBefore}" -> "${pageAfter}", scrollTop ${scrolled}px`);
     const bubble = await page.locator('.seek-bubble').count();
     trace(`seek bubble during drag: ${bubble > 0 ? 'shown' : 'no'}`);
-    if (before === after) throw new Error('dragging the progress bar did not move the page');
+    if (ticks < 2) throw new Error(`the bar has no chapter ticks (${ticks})`);
+    if (before === after || scrolled <= 0) throw new Error('dragging the progress bar did not move the book');
   });
 
   await step('authors', async () => {
