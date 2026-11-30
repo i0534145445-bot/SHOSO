@@ -51,12 +51,15 @@ beforeAll(async () => {
 });
 
 describe('opening a book from Explorer', () => {
-  it('does not resurrect the previously open book on launch', () => {
-    expect(store.getState().currentBookId).toBe(null);
-    expect(store.getState().view).toBe('books');
+  it('opens the file the app was launched with, not the previous book', () => {
+    // the saved state said "keep reading old-book" – the picked file wins
+    expect(store.getState().currentBookId).toBe('opened-1');
+    expect(store.getState().view).toBe('reader');
+    expect(store.getState().returnView).toBe('books');
+    expect(store.getState().books.some((b) => b.path === '/books/chosen.epub')).toBe(true);
   });
 
-  it('adds the picked file to the library and opens it', async () => {
+  it('adds a file to the library and opens it', async () => {
     await store.openPaths(['/books/chosen.epub']);
     const state = store.getState();
     expect(state.books.some((b) => b.path === '/books/chosen.epub')).toBe(true);

@@ -291,6 +291,8 @@ export async function bootstrap() {
 
   // A book the user double-clicked in Explorer beats the restored position:
   // the app used to reopen the previous book and leave the new file hidden.
+  // The list is pulled here (never pushed at us) so a message sent while the
+  // page was still loading cannot be missed.
   const launch = await openFilesAtLaunch();
   if (launch.length) {
     patch.currentBookId = null;
@@ -310,6 +312,7 @@ export async function bootstrap() {
   emit();
   await seedDemoIfEmpty();
   followDisk();
+  if (launch.length) await openPaths(launch).catch(() => {});
   return state;
 }
 

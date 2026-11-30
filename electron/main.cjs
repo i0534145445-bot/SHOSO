@@ -794,8 +794,12 @@ function registerIpc() {
   ipcMain.handle('window:isFullscreen', () => Boolean(mainWindow && mainWindow.isFullScreen()));
 
   // The renderer asks before it restores the last read book: a file the user
-  // double-clicked must win over "carry on where you stopped".
-  ipcMain.handle('open-files:launch', () => launchFiles.slice());
+  // double-clicked must win over "carry on where you stopped". The list is
+  // handed over once – the renderer opens these itself, so a message that
+  // arrives before it subscribes can never be dropped.
+  ipcMain.handle('open-files:launch', () => pendingOpenFiles.splice(0, pendingOpenFiles.length));
+
+  if (launchFiles.length) pendingOpenFiles.push(...launchFiles);
 
   ipcMain.handle('window:minimize', () => mainWindow && mainWindow.minimize());
   ipcMain.handle('window:maximize', () => {
@@ -902,13 +906,6 @@ function createWindow() {
   } else {
     mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }
-
-  // A queued "open with" document waits for the page to be ready.
-  mainWindow.webContents.on('did-finish-load', () => {
-    if (!pendingOpenFiles.length) return;
-    const batch = pendingOpenFiles.splice(0, pendingOpenFiles.length);
-    mainWindow.webContents.send('open-files', batch);
-  });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http')) shell.openExternal(url);
