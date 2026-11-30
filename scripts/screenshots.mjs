@@ -99,7 +99,8 @@ const clickText = async (text) => {
 
 try {
   trace('goto');
-  await page.goto(BASE, { waitUntil: 'networkidle' });
+  // ?debug=1 exposes window.shosoDebug so the font rows can be seeded below.
+  await page.goto(`${BASE}/?debug=1`, { waitUntil: 'networkidle' });
   trace('loaded');
   // demo books are seeded automatically in browser mode
   await page.waitForSelector('.book-row', { timeout: 45000 });
@@ -260,6 +261,64 @@ try {
     await page.waitForSelector('.reader-settings', { timeout: 6000 });
     await page.locator('.reader-settings select').first().selectOption('scroll');
     await page.keyboard.press('Escape');
+  });
+
+  await step('reader fonts', async () => {
+    // A machine with no font folder has no rows to show, so seed two: one that
+    // covers Hebrew + niqqud, and a Latin-only face (the niqqud problem in the
+    // flesh). The 06 shot stays as the empty state.
+    await page.evaluate(() => {
+      window.shosoDebug?.setState({
+        customFonts: [
+          { file: 'FrankRuhlLibre-Regular.ttf', label: 'Frank Ruhl Libre', path: '/fonts/FrankRuhlLibre-Regular.ttf', coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+          { file: 'Merriweather-Regular.ttf', label: 'Merriweather', path: '/fonts/Merriweather-Regular.ttf', coverage: { ok: true, latin: true, hebrew: false, niqqud: false } },
+        ],
+      });
+    });
+    await showUi();
+    await clickTitle('הגדרות קריאה (A)');
+    await page.waitForSelector('.rs-font-row', { timeout: 6000 });
+    await page.locator('.rs-block', { hasText: 'גופן' }).first().scrollIntoViewIfNeeded();
+    await shot('27-reader-fonts');
+    const rows = await page.locator('.rs-font-row').count();
+    const deletes = await page.locator('.rs-font-del').count();
+    trace(`reader fonts: ${rows} rows, ${deletes} delete buttons, labels: ${await page.locator('.rs-font-name').allTextContents()}`);
+    if (rows !== 2 || deletes !== 2) throw new Error('the font rows or their delete buttons are missing');
+  });
+
+  await step('niqqud warning', async () => {
+    // Choosing the Latin-only face has to say why the page still looks the same.
+    await page.locator('.rs-block', { hasText: 'גופן' }).first().locator('select').selectOption('user:Merriweather-Regular.ttf');
+    await page.waitForSelector('.rs-warn', { timeout: 6000 });
+    await shot('28-reader-font-warning');
+    trace(`font warning: ${(await page.locator('.rs-warn').first().textContent()).replace(/\s+/g, ' ').slice(0, 70)}`);
+    await page.locator('.rs-block', { hasText: 'גופן' }).first().locator('select').selectOption('book');
+    await page.evaluate(() => window.shosoDebug?.setState({ customFonts: [] }));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  });
+
+  await step('draggable progress', async () => {
+    await showUi();
+    const bar = page.locator('.seek').last();
+    await bar.waitFor({ timeout: 6000 });
+    const box = await bar.boundingBox();
+    const ticks = await page.locator('.seek-tick').count();
+    await shot('29-reader-seek');
+    const before = (await page.locator('.page-label').first().textContent()) || '';
+    // tap the middle of the bar: right-to-left, so the middle is page ~half
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await shot('30-reader-seek-drag');
+    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const after = (await page.locator('.page-label').first().textContent()) || '';
+    trace(`seek: ${ticks} chapter ticks, "${before}" -> "${after}"`);
+    const bubble = await page.locator('.seek-bubble').count();
+    trace(`seek bubble during drag: ${bubble > 0 ? 'shown' : 'no'}`);
+    if (before === after) throw new Error('dragging the progress bar did not move the page');
   });
 
   await step('authors', async () => {

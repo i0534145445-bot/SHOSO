@@ -137,6 +137,10 @@ const MIME = {
   '.gif': 'image/gif',
   '.css': 'text/css',
   '.xml': 'application/xml',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
   '.opf': 'application/oebps-package+xml',
   '.ncx': 'application/x-dtbncx+xml',
   '.svg': 'image/svg+xml',
@@ -166,6 +170,7 @@ function mediaStream(filePath, request) {
             'Content-Range': `bytes ${start}-${end}/${size}`,
             'Accept-Ranges': 'bytes',
             'Cache-Control': 'no-cache',
+            'Access-Control-Allow-Origin': '*',
           },
         });
       }
@@ -179,6 +184,7 @@ function mediaStream(filePath, request) {
         'Content-Length': String(size),
         'Accept-Ranges': 'bytes',
         'Cache-Control': 'no-cache',
+        'Access-Control-Allow-Origin': '*',
       },
     });
   });

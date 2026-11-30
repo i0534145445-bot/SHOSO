@@ -1697,6 +1697,140 @@ svg { shape-rendering: geometricPrecision; }
   min-width: 60px;
 }
 .progress-track span { display: block; height: 100%; background: #fff; border-radius: 2px; transition: width 0.25s; }
+
+/* Progress bar you can drag: chapter ticks, a thumb, and a bubble that says
+   where you are about to land. */
+.seek {
+  position: relative;
+  flex: 1;
+  min-width: 70px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+.seek-rail {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.26);
+}
+.seek-fill {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  background: #fff;
+  border-radius: 2px;
+  transition: width 0.18s ease;
+}
+.seek.dragging .seek-fill { transition: none; }
+.seek-thumb {
+  position: absolute;
+  inset-inline-end: -5px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.seek:hover .seek-thumb,
+.seek:focus-visible .seek-thumb,
+.seek.dragging .seek-thumb { opacity: 1; }
+.seek:focus-visible .seek-rail { box-shadow: 0 0 0 2px rgba(224, 166, 60, 0.7); }
+.seek-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+.seek-bubble {
+  position: absolute;
+  bottom: 22px;
+  transform: translateX(-50%);
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: #11181c;
+  color: #fff;
+  font-size: 11.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  z-index: 5;
+}
+[dir='rtl'] .seek-bubble { transform: translateX(50%); }
+
+/* Reader settings → font list (each app font, with its own delete button) */
+.rs-cap-note { margin-inline-start: auto; font-size: 10.5px; letter-spacing: 0; color: var(--gold); }
+.rs-warn {
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #f0c674;
+  background: rgba(224, 166, 60, 0.1);
+  border-inline-start: 2px solid var(--gold);
+  padding: 5px 8px;
+  border-radius: 2px;
+}
+.rs-warn-fix {
+  display: inline-block;
+  margin-inline-start: 6px;
+  color: #fff;
+  text-decoration: underline;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.rs-fonts { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.rs-font-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.rs-font-row.active { border-color: rgba(224, 166, 60, 0.65); background: rgba(224, 166, 60, 0.1); }
+.rs-font-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  text-align: start;
+  color: #e8eaed;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.rs-font-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-font-cov { font-size: 10.5px; color: #9aa0a6; white-space: nowrap; }
+.rs-font-del {
+  display: flex;
+  padding: 6px 8px;
+  color: #d98b8b;
+  cursor: pointer;
+}
+.rs-font-del:hover { color: #ff9d9d; background: rgba(255, 120, 120, 0.12); }
+.rs-font-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 7px 6px;
+  color: var(--gold);
+  font-size: 12.5px;
+  cursor: pointer;
+}
 .tts-bar { display: flex; align-items: center; gap: 9px; font-size: 12px; max-width: 340px; color: #fff; }
 .tts-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.8; }
 

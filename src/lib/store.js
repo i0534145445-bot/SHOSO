@@ -25,8 +25,9 @@ import {
   listUserFonts,
   addUserFonts,
   removeUserFont,
+  mediaUrl,
 } from './platform.js';
-import { registerUserFonts, userFontFamily } from './userfonts.js';
+import { registerUserFonts, registerUserFontBlob, forgetUserFont, userFontFamily } from './userfonts.js';
 import { bookHaystack, matchesQuery, collate, normalize } from './format.js';
 import { bookGenres, genresList, booksOfGenre, parseGenreInput } from './genres.js';
 import { onCoverExtracted } from './covers.js';
@@ -41,15 +42,21 @@ export const COLOR_MODES = [
   { id: 'console', label: 'קונסול' },
 ];
 /** The reader's font list, mirroring ReadEra's FONT FACE options. */
+/**
+ * The faces the app ships with. `coverage` is what the font file itself carries:
+ * Merriweather and Roboto are Latin-only, so Hebrew falls back glyph by glyph –
+ * which is exactly why one font could look like another, and why niqqud drifted
+ * into a different face. Saying so in the picker is the honest fix.
+ */
 export const FONT_FAMILIES = [
   // The book's own embedded fonts, if it has any, come first: that is how the
   // book was designed to look.
-  { id: 'book', label: 'גופן הספר', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif", book: true },
-  { id: 'serif', label: 'Merriweather', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif" },
-  { id: 'hebrew-serif', label: 'Noto Serif Hebrew', value: "'Noto Serif Hebrew', 'Merriweather', Georgia, serif" },
-  { id: 'sans', label: 'Roboto', value: "'Roboto', 'Noto Sans Hebrew', system-ui, sans-serif" },
-  { id: 'hebrew-sans', label: 'Noto Sans Hebrew', value: "'Noto Sans Hebrew', 'Roboto', system-ui, sans-serif" },
-  { id: 'mono', label: 'Monospace', value: "'Consolas', 'Courier New', monospace" },
+  { id: 'book', label: 'גופן הספר', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif", book: true, coverage: null },
+  { id: 'serif', label: 'Merriweather', value: "'Merriweather', 'Noto Serif Hebrew', Georgia, serif", coverage: { ok: true, latin: true, hebrew: false, niqqud: false } },
+  { id: 'hebrew-serif', label: 'Noto Serif Hebrew', value: "'Noto Serif Hebrew', 'Merriweather', Georgia, serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  { id: 'sans', label: 'Roboto', value: "'Roboto', 'Noto Sans Hebrew', system-ui, sans-serif", coverage: { ok: true, latin: true, hebrew: false, niqqud: false } },
+  { id: 'hebrew-sans', label: 'Noto Sans Hebrew', value: "'Noto Sans Hebrew', 'Roboto', system-ui, sans-serif", coverage: { ok: true, latin: true, hebrew: true, niqqud: true } },
+  { id: 'mono', label: 'Monospace', value: "'Consolas', 'Courier New', monospace", coverage: null },
 ];
 
 /** Bundled faces plus every font the reader added to the app. */
@@ -57,7 +64,12 @@ export function fontOptions(settings = state) {
   const custom = (settings.customFonts || []).map((font) => ({
     id: `user:${font.file}`,
     label: font.label || font.file,
-    value: `"${userFontFamily(font)}", 'Merriweather', 'Noto Serif Hebrew', Georgia, serif`,
+    // Hebrew-capable faces stay first in the stack; the bundled serif catches
+    // the glyphs a Latin-only face does not have.
+    value: `"${userFontFamily(font)}", 'Noto Serif Hebrew', 'Merriweather', Georgia, serif`,
+    custom: true,
+    coverage: font.coverage || null,
+    file: font.file,
   }));
   return [...FONT_FAMILIES, ...custom];
 }
@@ -305,6 +317,9 @@ export async function bootstrap() {
     const fonts = await listUserFonts();
     patch.customFonts = fonts;
     registerUserFonts(fonts);
+    // What each file can actually draw (Hebrew? niqqud?) is read from the font
+    // itself, after the first paint so the window opens immediately.
+    setTimeout(() => { refreshFontCoverage().catch(() => {}); }, 0);
   }
 
   state = { ...state, ...patch };
@@ -751,6 +766,38 @@ export async function openPaths(paths) {
   return added.length;
 }
 
+/**
+ * Read each user font's coverage once. A Latin-only face makes every font look
+ * the same and pushes niqqud into the fallback, so the picker has to say so.
+ */
+export async function refreshFontCoverage() {
+  const fonts = state.customFonts || [];
+  if (!fonts.length) return 0;
+  const pending = fonts.filter((font) => !font.coverage);
+  if (!pending.length) return 0;
+  const { analyzeFont } = await import('./fontcoverage.js');
+  const analysed = await Promise.all(pending.map(async (font) => {
+    try {
+      const res = await fetch(mediaUrl(font.path));
+      const buffer = await res.arrayBuffer();
+      // Same bytes twice: the coverage check and a same-origin @font-face.
+      registerUserFontBlob(font, buffer);
+      const coverage = await analyzeFont(buffer);
+      return [font.file, coverage];
+    } catch {
+      return [font.file, null];
+    }
+  }));
+  const byFile = new Map(analysed);
+  const next = (state.customFonts || []).map((font) => (
+    byFile.has(font.file) && byFile.get(font.file)
+      ? { ...font, coverage: byFile.get(font.file) }
+      : font
+  ));
+  setState({ customFonts: next });
+  return analysed.length;
+}
+
 /** Settings → גופנים: add font files to the app. */
 export async function addAppFonts() {
   const { fonts, added } = await addUserFonts();
@@ -760,14 +807,29 @@ export async function addAppFonts() {
   }
   registerUserFonts(fonts);
   setState({ customFonts: fonts });
+  refreshFontCoverage().catch(() => {});
   toast(`נוספו ${added} גופנים`, 'success');
   return added;
 }
 
 export async function removeAppFont(file) {
-  const fonts = await removeUserFont(file);
+  const remaining = await removeUserFont(file);
+  forgetUserFont(file);
+  // The main process answers with the fonts it has left; if that answer is
+  // empty or missing, drop the row locally so the list can never keep a font
+  // that is already gone from the folder.
+  const base = Array.isArray(remaining) && remaining.some((f) => f && f.file)
+    ? remaining
+    : (state.customFonts || []);
+  const fonts = base.filter((f) => f && f.file !== file);
   registerUserFonts(fonts);
-  setState({ customFonts: fonts, reader: { ...state.reader, fontFamily: 'book' } });
+  // Only fall back to the book's font when the deleted one was the active
+  // face – deleting a font the reader is not using must not change the page.
+  const wasSelected = state.reader.fontFamily === `user:${file}`;
+  setState({
+    customFonts: fonts,
+    ...(wasSelected ? { reader: { ...state.reader, fontFamily: 'book' } } : {}),
+  });
   toast('הגופן הוסר', 'info');
 }
 

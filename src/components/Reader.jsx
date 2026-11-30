@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   useStore, getState, bookById, closeBook, saveProgress, markFinished,
   addBookmark, removeBookmark, updateReader, addReadingTime, toast, setState,
-  addHighlight, removeHighlight, fontOptions,
+  addHighlight, removeHighlight, fontOptions, addAppFonts, removeAppFont,
 } from '../lib/store.js';
-import { readBookBuffer } from '../lib/platform.js';
+import { readBookBuffer, isDesktop } from '../lib/platform.js';
+import { coverageLabel } from '../lib/fontcoverage.js';
+import SeekBar from './SeekBar.jsx';
 import { parseBookBuffer, searchChapters, renderPdfPage, loadPdf, DETECTED_ONLY_EXT, extOf } from '../lib/parsers.js';
 import { COLOR_MODES } from '../lib/store.js';
 import { useFullscreen, toggleFullscreen, exitFullscreen, isFullscreen } from '../lib/fullscreen.js';
@@ -16,7 +18,7 @@ import {
   IconClose, IconZoomIn, IconZoomOut, IconStop,
   IconMore, IconSettings, IconBookmarkSolid, IconPause, IconPlay, IconColorLens,
   IconArrowDropDown, IconAddCircleOutline, IconRemoveCircleOutline,
-  IconChevron, IconChevronLeft,
+  IconChevron, IconChevronLeft, IconTrash, IconPlus,
 } from '../lib/icons.jsx';
 
 /** Readera's colour-mode swatches. */
@@ -54,7 +56,7 @@ export default function Reader() {
   const fullscreen = useFullscreen();
   // Fonts the reader added to the app live in the settings screen, so the
   // picker has to follow them.
-  useStore((s) => s.customFonts);
+  const customFonts = useStore((s) => s.customFonts) || [];
   const [ttsText, setTtsText] = useState('');
   const [selection, setSelection] = useState(null); // { quote, chapter, top, left }
 
@@ -262,6 +264,68 @@ export default function Reader() {
     }, 600);
   }, [paged, pageIdx, pageTotal, pageWidth, book?.id, parsed]);
 
+  /* ---------- chapter ticks for the progress bar ---------- */
+  const [ticks, setTicks] = useState([]);
+
+  const measureTicks = useCallback(() => {
+    if (isPdf) {
+      setTicks((prev) => (prev.length ? [] : prev));
+      return;
+    }
+    const chapters = parsed?.chapters || [];
+    if (!chapters.length) {
+      setTicks((prev) => (prev.length ? [] : prev));
+      return;
+    }
+    const titleOf = (i) => {
+      const title = String(chapters[i]?.title || '').replace(/\s+/g, ' ').trim();
+      return title.length > 34 ? `${title.slice(0, 33)}…` : (title || `פרק ${i + 1}`);
+    };
+    if (paged) {
+      const flow = flowRef.current;
+      const width = pageStep.current || pageWidth || 0;
+      if (!flow || !width) return;
+      const flowRect = flow.getBoundingClientRect();
+      const total = Math.max(1, pageTotal);
+      const list = [];
+      chapterRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const offset = (el.getBoundingClientRect().left - flowRect.left) * pageShift;
+        const index = Math.round(offset / width);
+        const at = total > 1 ? (index / (total - 1)) * 100 : 0;
+        list.push({ at: Math.min(100, Math.max(0, at)), label: titleOf(i) });
+      });
+      setTicks(list);
+      return;
+    }
+    const el = scrollRef.current;
+    if (!el) return;
+    const max = Math.max(1, el.scrollHeight);
+    const list = [];
+    chapterRefs.current.forEach((ref, i) => {
+      if (!ref) return;
+      list.push({ at: Math.min(100, Math.max(0, (ref.offsetTop / max) * 100)), label: titleOf(i) });
+    });
+    setTicks(list);
+  }, [paged, parsed, pageTotal, pageWidth, pageShift, isPdf]);
+
+  useEffect(() => {
+    if (!parsed) return undefined;
+    let frame = requestAnimationFrame(measureTicks);
+    const onResize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measureTicks);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [
+    measureTicks, readerSettings.fontSize, readerSettings.fontFamily,
+    readerSettings.lineHeight, readerSettings.margins, readerSettings.maxWidth,
+  ]);
+
   const turnPage = useCallback((dir) => {
     setPageIdx((prev) => {
       const next = Math.max(0, Math.min(Math.max(0, pageTotal - 1), prev + dir));
@@ -310,6 +374,48 @@ export default function Reader() {
       if (pct >= 99) markFinished(book.id);
     }, 600);
   }, [parsed, book?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Drag / tap / keyboard on the progress bar. */
+  const seekTo = useCallback((fraction) => {
+    const f = Math.min(1, Math.max(0, Number(fraction) || 0));
+    if (isPdf) {
+      const total = Math.max(1, parsed?.pageCount || 1);
+      setPdfPage(Math.max(1, Math.min(total, Math.round(1 + f * (total - 1)))));
+      return;
+    }
+    if (paged) {
+      const total = Math.max(1, pageTotal);
+      setPageIdx(Math.max(0, Math.min(total - 1, Math.round(f * (total - 1)))));
+      return;
+    }
+    const el = scrollRef.current;
+    if (!el) return;
+    const max = Math.max(0, el.scrollHeight - el.clientHeight);
+    el.scrollTop = f * max;
+    measureScroll();
+  }, [isPdf, paged, parsed, pageTotal, measureScroll]);
+
+  /** What the tooltip above the bar says while dragging. */
+  const seekLabel = useCallback((fraction) => {
+    const f = Math.min(1, Math.max(0, Number(fraction) || 0));
+    const position = f * 100 + 0.01;
+    let chapter = '';
+    ticks.forEach((tick) => {
+      if (tick.at <= position) chapter = tick.label;
+    });
+    const where = (page, total) => `${chapter ? `${chapter} · ` : ''}עמוד ${page} מתוך ${total}`;
+    if (isPdf) {
+      const total = Math.max(1, parsed?.pageCount || 1);
+      return where(Math.max(1, Math.min(total, Math.round(1 + f * (total - 1)))), total);
+    }
+    if (paged) {
+      const total = Math.max(1, pageTotal);
+      return where(Math.round(f * (total - 1)) + 1, total);
+    }
+    const pages = Math.max(1, pageInfo.pages || 1);
+    const page = Math.max(1, Math.min(pages, Math.floor(f * pages) + 1));
+    return where(page, pages);
+  }, [ticks, isPdf, paged, pageTotal, pageInfo.pages, parsed]);
 
   /* ---------- paged wheel ---------- */
   const wheelLock = useRef(0);
@@ -837,14 +943,63 @@ export default function Reader() {
                 </div>
 
                 <div className="rs-block">
-                  <div className="rs-cap">גופן</div>
+                  <div className="rs-cap">
+                    גופן
+                    {font.coverage && <span className="rs-cap-note">{coverageLabel(font.coverage)}</span>}
+                  </div>
                   <div className="rs-value-row">
-                    <span>{fontList.find((f) => f.id === readerSettings.fontFamily)?.label || 'גופן הספר'}</span>
+                    <span>{font.label}</span>
                     <IconArrowDropDown size={22} />
                     <select value={readerSettings.fontFamily} onChange={(e) => updateReader({ fontFamily: e.target.value })}>
-                      {fontList.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                      {fontList.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}{f.coverage ? ` · ${coverageLabel(f.coverage)}` : ''}
+                        </option>
+                      ))}
                     </select>
                   </div>
+
+                  {font.coverage?.ok && !font.coverage.hebrew && (
+                    <p className="rs-warn">
+                      הגופן הזה כולל אותיות לטיניות בלבד, ולכן העברית מוצגת בגופן אחר —
+                      כך ייתכן שגופן חדש נראה כמו הקודם.
+                      <button className="rs-warn-fix" onClick={() => updateReader({ fontFamily: 'hebrew-serif' })}>עברית + ניקוד</button>
+                    </p>
+                  )}
+                  {font.coverage?.ok && font.coverage.hebrew && !font.coverage.niqqud && readerSettings.niqqud !== false && (
+                    <p className="rs-warn">
+                      בגופן הזה אין סימני ניקוד. הניקוד עצמו יוצג בגופן אחר, ולכן עלול לשבת לא נכון מול האותיות.
+                      <button className="rs-warn-fix" onClick={() => updateReader({ fontFamily: 'hebrew-serif' })}>החלף לגופן עם ניקוד</button>
+                    </p>
+                  )}
+
+                  {customFonts.length > 0 && (
+                    <div className="rs-fonts">
+                      {fontList.filter((f) => f.custom).map((f) => (
+                        <div className={`rs-font-row ${f.id === readerSettings.fontFamily ? 'active' : ''}`} key={f.id}>
+                          <button
+                            className="rs-font-pick"
+                            onClick={() => updateReader({ fontFamily: f.id })}
+                            title={`הצג את הספר בגופן ${f.label}`}
+                          >
+                            <span className="rs-font-name">{f.label}</span>
+                            <span className="rs-font-cov">{f.coverage ? coverageLabel(f.coverage) : '—'}</span>
+                          </button>
+                          <button
+                            className="rs-font-del"
+                            onClick={() => removeAppFont(f.file)}
+                            title="מחיקת הגופן מהאפליקציה (הקובץ המקורי במחשב נשאר)"
+                            aria-label={`מחק את הגופן ${f.label}`}
+                          >
+                            <IconTrash size={16} />
+                          </button>
+                        </div>
+                      ))}
+                      <button className="rs-font-add" onClick={() => addAppFonts()}>
+                        <IconPlus size={15} /> הוספת גופן
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="rs-block">
@@ -1145,9 +1300,13 @@ export default function Reader() {
               : `${pageInfo.page} מתוך ${pageInfo.pages}`}
         </span>
         <div className="reader-progress">
-          <div className="progress-track">
-            <span style={{ width: `${isPdf ? percent : Math.max(2, percent)}%` }} />
-          </div>
+          <SeekBar
+            value={percent}
+            ticks={ticks}
+            onSeek={seekTo}
+            labelAt={seekLabel}
+            ariaLabel="התקדמות בספר — גררו כדי לדלג"
+          />
           <span className="page-label dim" style={{ color: 'rgba(255,255,255,.8)' }}>{percent}%</span>
         </div>
         {paged && (

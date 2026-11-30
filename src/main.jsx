@@ -13,15 +13,18 @@ createRoot(document.getElementById('root')).render(
   </React.StrictMode>,
 );
 
-// A real, measurable benchmark needs to hand the app a big library. The hook
-// only exists when the page is opened with ?bench=1.
-if (new URLSearchParams(window.location.search).has('bench')) {
+// A real, measurable benchmark needs to hand the app a big library, and the
+// screenshot run needs to seed a font list on a machine with no font folder.
+// The hook only exists when the page is opened with ?bench=1 or ?debug=1.
+const search = new URLSearchParams(window.location.search);
+if (search.has('bench') || search.has('debug')) {
   import('./lib/store.js').then((store) => {
     window.shosoDebug = {
       setState: store.setState,
       getState: store.getState,
       setView: store.setView,
       filteredBooks: store.filteredBooks,
+      updateReader: store.updateReader,
     };
   });
 }
