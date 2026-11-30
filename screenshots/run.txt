@@ -1,4 +1,4 @@
-start 2026-11-30T20:48:05.826Z
+start 2026-11-30T22:13:03.417Z
 goto
 loaded
 rows ready
@@ -43,11 +43,15 @@ saved 30-reader-seek-drag
 seek: 3 chapter ticks, percent "13%" -> "98%", page "1 מתוך 4" -> "3 מתוך 4", scrollTop 1690px
 seek bubble during drag: shown
 ok draggable progress
+saved 34-font-frank
+saved 35-font-rubik
+fonts: frank ""Frank Ruhl Libre", "Noto Serif Hebrew"," loaded=true width=313 · rubik "Rubik, "Noto Sans Hebrew", system-ui, sa" loaded=true width=341
+ok bundled fonts really change the page
 saved 31-random-card
-random card: "הספר הישן", description 253 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
+random card: "זיכרונות של ספרייה", description 343 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
 saved 32-random-card-drag
 saved 33-random-card-next
-random swipe right: "הספר הישן" -> "על הכתיבה", saved to לקריאה: 2
+random swipe right: "זיכרונות של ספרייה" -> "The Library at the End of the World", saved to לקריאה: 1
 ok random card
 saved 09-authors
 ok authors
