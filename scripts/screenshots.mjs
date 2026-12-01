@@ -606,6 +606,11 @@ try {
   await step('factory reset', async () => {
     // the last step on purpose – it wipes the demo library the others need
     await ensureNoSelection();
+    // the book-detail screen swaps the menu button for "חזרה" – go back first
+    if (await page.locator('[title="חזרה"]').count()) {
+      await clickTitle('חזרה');
+      await page.waitForSelector('.vgrid, .book-row, .book-tile', { timeout: 8000 });
+    }
     await clickTitle('תפריט');
     await clickDrawerItem('הגדרות');
     await page.waitForSelector('.settings-view', { timeout: 10000 });
