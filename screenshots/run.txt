@@ -1,4 +1,4 @@
-start 2026-12-01T17:21:50.957Z
+start 2026-12-01T17:24:52.393Z
 goto
 loaded
 rows ready
@@ -52,10 +52,10 @@ saved 35-font-rubik
 fonts: frank ""Frank Ruhl Libre", "Noto Serif Hebrew"," loaded=true width=313 · rubik "Rubik, "Noto Sans Hebrew", system-ui, sa" loaded=true width=341
 ok bundled fonts really change the page
 saved 31-random-card
-random card: "על הכתיבה", description 240 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
+random card: "הספר הישן", description 253 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
 saved 32-random-card-drag
 saved 33-random-card-next
-random swipe right: "על הכתיבה" -> "הספר הישן", saved to לקריאה: 2
+random swipe right: "הספר הישן" -> "על הכתיבה", saved to לקריאה: 2
 ok random card
 saved 09-authors
 ok authors
@@ -80,6 +80,9 @@ saved 16-auto-reading
 ok automatic reading
 saved 12-book-detail
 ok book detail
-FAIL factory reset — locator.waitFor: Timeout 8000ms exceeded.
+saved 37-reset-section
+saved 37-reset-dialog
+reset: view home · theme dark · progress 0 · favourites 0 · rows on screen 0
+saved 37-reset
+ok factory reset
 done
-FAILED steps (1): factory reset
