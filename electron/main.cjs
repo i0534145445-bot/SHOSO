@@ -605,6 +605,27 @@ function registerIpc() {
     isPackaged: app.isPackaged,
   }));
 
+  /**
+   * Factory reset, main-process side: remove the files this app owns.
+   * The books themselves live wherever the reader keeps them and are never
+   * touched – only our own state, the extracted covers and (optionally) the
+   * fonts copied into the data folder.
+   */
+  ipcMain.handle('app:resetData', async (_event, options = {}) => {
+    const removed = [];
+    const drop = async (target) => {
+      try {
+        await fsp.rm(target, { recursive: true, force: true });
+        removed.push(path.basename(target));
+      } catch { /* nothing there */ }
+    };
+    await drop(stateFile());
+    await drop(libraryFile());
+    await drop(coversDir());
+    if (options.fonts !== false) await drop(path.join(userData(), 'fonts'));
+    return { ok: true, removed };
+  });
+
   ipcMain.handle('shell:openDataFolder', async () => {
     fs.mkdirSync(userData(), { recursive: true });
     return shell.openPath(userData());

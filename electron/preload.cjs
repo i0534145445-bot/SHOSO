@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('shoso', {
   saveState: (state) => ipcRenderer.invoke('state:save', state),
   loadLibrary: () => ipcRenderer.invoke('library:load'),
   saveLibrary: (library) => ipcRenderer.invoke('library:save', library),
+  resetData: (options) => ipcRenderer.invoke('app:resetData', options),
   reveal: (filePath) => ipcRenderer.invoke('shell:reveal', filePath),
   openDataFolder: () => ipcRenderer.invoke('shell:openDataFolder'),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),

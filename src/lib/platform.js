@@ -125,6 +125,17 @@ export async function savePersistedLibrary(library) {
   }
 }
 
+/** Wipe the app's own files (desktop). Book files are never touched. */
+export const resetAppData = async ({ fonts = true } = {}) => {
+  if (!bridge?.resetData) return false;
+  try {
+    const res = await bridge.resetData({ fonts });
+    return Boolean(res?.ok);
+  } catch {
+    return false;
+  }
+};
+
 export async function revealInExplorer(filePath) {
   if (bridge && filePath) {
     try {

@@ -26,6 +26,7 @@ import {
   addUserFonts,
   removeUserFont,
   mediaUrl,
+  resetAppData,
 } from './platform.js';
 import { registerUserFonts, registerUserFontBlob, forgetUserFont, userFontFamily } from './userfonts.js';
 import { bookHaystack, matchesQuery, collate, normalize } from './format.js';
@@ -433,6 +434,83 @@ export const bookById = (id) => (id ? indexOf().get(id) || null : null);
  * reader – land where the reader expects.
  */
 const DETAIL_VIEWS = new Set(['book', 'author', 'format', 'collection', 'genre']);
+
+/* ------------------------------------------------------------------ */
+/* Factory reset                                                      */
+/* ------------------------------------------------------------------ */
+
+export const RESET_SCOPES = ['settings', 'library', 'all'];
+
+/** A fresh copy of a default value – arrays and objects must not be shared. */
+const freshDefault = (key) => {
+  const value = DEFAULT_STATE[key];
+  if (Array.isArray(value)) return [];
+  if (value && typeof value === 'object') return { ...value };
+  return value;
+};
+
+const RESET_LIBRARY_KEYS = [
+  'books', 'folders', 'collections', 'favorites', 'toRead', 'recent', 'trash',
+  'progress', 'bookmarks', 'highlights', 'readingStats', 'customGenres',
+  'currentBookId', 'detailBookId', 'selection', 'query',
+];
+
+/**
+ * Put the app back to how it looked on the very first launch.
+ *
+ *   'settings' – theme, accent, layout, sorting, library scan rules and the
+ *                whole reader card. Books, progress and marks stay.
+ *   'library'  – forget the books and everything read into them (progress,
+ *                bookmarks, highlights, shelves, favourites, reading time).
+ *   'all'      – both, plus the fonts that were added to the app.
+ *
+ * The books themselves are files on the user's disk and are never deleted;
+ * only the app's own data folder is emptied.
+ */
+export async function resetApp(scope = 'all') {
+  const mode = RESET_SCOPES.includes(scope) ? scope : 'all';
+  clearTimeout(saveTimer);
+  clearTimeout(persistLibraryTimer);
+
+  const patch = {};
+  if (mode === 'settings' || mode === 'all') {
+    patch.theme = freshDefault('theme');
+    patch.accent = freshDefault('accent');
+    patch.layout = freshDefault('layout');
+    patch.sort = freshDefault('sort');
+    patch.sidebarCollapsed = freshDefault('sidebarCollapsed');
+    patch.scan = freshDefault('scan');
+    patch.reader = { ...DEFAULT_READER };
+  }
+  if (mode === 'library' || mode === 'all') {
+    RESET_LIBRARY_KEYS.forEach((key) => { patch[key] = freshDefault(key); });
+    patch.view = 'home';
+    patch.drawerOpen = false;
+  }
+
+  if (mode === 'all') {
+    const fonts = state.customFonts || [];
+    for (const font of fonts) {
+      try { await removeUserFont(font.file); } catch { /* already gone */ }
+      forgetUserFont(font.file);
+    }
+    patch.customFonts = [];
+    registerUserFonts([]);
+    // Empty the app's data folder: state, library, extracted covers, fonts.
+    await resetAppData({ fonts: true });
+  }
+
+  setState(patch);
+  if (isDesktop && patch.books) await savePersistedLibrary({ books: [], savedAt: Date.now() });
+  // The browser preview seeds demo books into an empty library on load; a
+  // deliberate reset must survive a refresh instead of quietly refilling.
+  if (patch.books) {
+    try { window.localStorage?.setItem('shoso:no-demo', '1'); } catch { /* private mode */ }
+  }
+  await savePersistedState(serialize());
+  toast(mode === 'settings' ? 'ההגדרות אופסו' : 'האפליקציה אופסה', 'success');
+  return mode;
+}
 
 export function setView(view, detailBookId = null) {
   const patch = { view, detailBookId, selection: [] };

@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import {
   useStore, setTheme, updateReader, setState, getState, setSort,
   setLayout, importFolders, toast, COLOR_MODES, FONT_FAMILIES, rescanLibrary,
-  setScanOption, fontOptions, addAppFonts, removeAppFont,
+  setScanOption, fontOptions, addAppFonts, removeAppFont, resetApp,
 } from '../lib/store.js';
 import { createDemoBooks } from '../lib/demo.js';
-import { IconChevron } from '../lib/icons.jsx';
+import { IconChevron, IconClose } from '../lib/icons.jsx';
 import { appInfo, openDefaultApps, isDesktop } from '../lib/platform.js';
 import { IconPlus, IconTrash } from '../lib/icons.jsx';
 import { VIEW_MODES } from '../components/BookList.jsx';
@@ -69,6 +69,66 @@ const SORT_LABEL = {
   title: 'שם הספר', author: 'מחבר', added: 'תאריך הוספה', size: 'גודל', progress: 'התקדמות',
 };
 
+/** The two-step confirmation for a reset – nothing is deleted on a single click. */
+function ResetDialog({ scope, typed, onType, onCancel, onConfirm }) {
+  const full = scope === 'all';
+  const ready = !full || typed.trim() === 'איפוס';
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal reset-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{full ? 'איפוס מלא של האפליקציה' : 'איפוס ההגדרות'}</h2>
+          <button className="icon-btn" onClick={onCancel} title="ביטול"><IconClose size={18} /></button>
+        </div>
+
+        <p className="reset-lead">
+          {full
+            ? 'האפליקציה תחזור למצב של הפעלה ראשונה. זו הפעולה היחידה שאי אפשר לבטל – כדאי לקרוא מה נמחק ומה נשאר.'
+            : 'ההגדרות יחזרו לברירת המחדל. הספרייה, ההתקדמות והסימניות לא ייפגעו.'}
+        </p>
+
+        <ul className="reset-list">
+          {full ? (
+            <>
+              <li className="goes">יימחק מהאפליקציה: הספרייה עצמה (הרשומות), ההתקדמות בכל הספרים, הסימניות, ההדגשות, המדפים, המועדפים, זמני הקריאה והגופנים שהוספת.</li>
+              <li className="stays">נשאר כמו שהוא: <b>קבצי הספרים במחשב</b>, ההתקנה, השם והגדרות החלון. הספרים לא נמחקים משום מקום – רק הרשומה שלהם.</li>
+            </>
+          ) : (
+            <>
+              <li className="goes">יחזרו לברירת מחדל: ערכת הנושא, צבע המבטא, פריסת הספרייה, המיון, כללי הסריקה, וכל כרטיס הגדרות הקריאה (גופן, גודל, ריווח, שוליים, מצב, ניקוד).</li>
+              <li className="stays">נשאר כמו שהוא: הספרייה, ההתקדמות, הסימניות, ההדגשות והמדפים.</li>
+            </>
+          )}
+        </ul>
+
+        {full && (
+          <>
+            <label className="reset-confirm-label" htmlFor="reset-word">
+              כדי לאשר, הקלד/י את המילה <b>איפוס</b>
+            </label>
+            <input
+              id="reset-word"
+              className="reset-confirm-input"
+              value={typed}
+              onChange={(e) => onType(e.target.value)}
+              placeholder="איפוס"
+              autoFocus
+              autoComplete="off"
+            />
+          </>
+        )}
+
+        <div className="reset-actions">
+          <button className="btn ghost" onClick={onCancel}>ביטול</button>
+          <button className="btn danger" disabled={!ready} onClick={onConfirm}>
+            {full ? 'אפס את האפליקציה' : 'אפס את ההגדרות'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function SettingsView() {
   const theme = useStore((s) => s.theme);
   const reader = useStore((s) => s.reader);
@@ -82,6 +142,21 @@ export default function SettingsView() {
   const scan = useStore((s) => s.scan);
   const customFonts = useStore((s) => s.customFonts);
   const [loadingDemo, setLoadingDemo] = useState(false);
+
+  const [resetScope, setResetScope] = useState(null);
+  const [resetWord, setResetWord] = useState('');
+
+  const openReset = (scope) => {
+    setResetWord('');
+    setResetScope(scope);
+  };
+
+  const runReset = async () => {
+    const scope = resetScope;
+    setResetScope(null);
+    setResetWord('');
+    await resetApp(scope);
+  };
 
   const loadDemo = async () => {
     setLoadingDemo(true);
@@ -325,6 +400,25 @@ export default function SettingsView() {
         )}
       </Section>
 
+      <Section title="איפוס">
+        <Row
+          label="איפוס הגדרות"
+          desc="מחזיר ערכת נושא, גופן, גודל ומצב קריאה לברירת מחדל. הספרייה וההתקדמות נשארות."
+        >
+          <button className="btn ghost small settings-row-btn" onClick={() => openReset('settings')}>
+            אפס הגדרות
+          </button>
+        </Row>
+        <Row
+          label="איפוס מלא"
+          desc="מוחק מהאפליקציה את הספרייה ואת כל נתוני הקריאה והגופנים שהוספת. קבצי הספרים במחשב לא נמחקים."
+        >
+          <button className="btn danger small settings-row-btn" onClick={() => openReset('all')}>
+            אפס הכול
+          </button>
+        </Row>
+      </Section>
+
       <Section title="אודות">
         <Row label="SHOSO Books" desc="קורא ספרים אלקטרוניים למחשב" value={`גרסה ${appInfo.version}`} />
         <Row label="עובד לגמרי אופליין" desc="הספרים, הספרייה וההגדרות נשארים במחשב – האפליקציה לא פונה לרשת בכלל" />
@@ -333,6 +427,16 @@ export default function SettingsView() {
         <Row label="מצב הרצה" desc="אפליקציית שולחן עבודה" value={appInfo.desktop ? 'Windows' : 'דפדפן'} />
         <Row label="פרטיות" desc="הכל נשאר על המחשב שלך" />
       </Section>
+
+      {resetScope && (
+        <ResetDialog
+          scope={resetScope}
+          typed={resetWord}
+          onType={setResetWord}
+          onCancel={() => { setResetScope(null); setResetWord(''); }}
+          onConfirm={runReset}
+        />
+      )}
     </div>
   );
 }

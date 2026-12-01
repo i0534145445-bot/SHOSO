@@ -602,6 +602,47 @@ try {
     await page.waitForSelector('.bd-desc:not(.loading)', { timeout: 15000 });
     await shot('12-book-detail');
   });
+
+  await step('factory reset', async () => {
+    // the last step on purpose – it wipes the demo library the others need
+    await ensureNoSelection();
+    await clickTitle('תפריט');
+    await clickDrawerItem('הגדרות');
+    await page.waitForSelector('.settings-view', { timeout: 10000 });
+
+    const rowButtons = page.locator('.settings-row-btn');
+    await rowButtons.nth(1).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await shot('37-reset-section');
+
+    await rowButtons.nth(1).click();
+    await page.waitForSelector('.reset-modal', { timeout: 6000 });
+    const confirm = page.locator('.reset-actions .btn.danger');
+    if (await confirm.isEnabled()) throw new Error('the full reset was unlockable without typing');
+    await shot('37-reset-dialog');
+
+    await page.locator('.reset-confirm-input').fill('איפוס');
+    if (!(await confirm.isEnabled())) throw new Error('typing איפוס did not unlock the reset button');
+    await confirm.click();
+    await page.waitForSelector('.reset-modal', { state: 'detached', timeout: 10000 });
+    await page.waitForTimeout(600);
+
+    // the store, as the browser keeps it: empty library, default look
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('shoso.books.state.v1') || '{}'));
+    const booksLeft = await page.locator('.book-row, .book-tile').count();
+    trace(`reset: view ${saved.view} · theme ${saved.theme} · progress ${Object.keys(saved.progress || {}).length} · favourites ${(saved.favorites || []).length} · rows on screen ${booksLeft}`);
+    if (saved.theme !== 'dark') throw new Error(`theme after reset is ${saved.theme}`);
+    if (Object.keys(saved.progress || {}).length) throw new Error('progress survived the reset');
+    if ((saved.favorites || []).length) throw new Error('favourites survived the reset');
+    if (booksLeft) throw new Error(`${booksLeft} book rows survived the reset`);
+
+    // and the library view really shows itself as empty
+    await clickTitle('תפריט');
+    await clickDrawerItem('ספרים ומסמכים');
+    await page.waitForTimeout(600);
+    if (await page.locator('.book-row').count()) throw new Error('the library view still lists books');
+    await shot('37-reset');
+  });
 } catch (err) {
   console.error('screenshot run failed:', err.message);
   writeFileSync(`${OUT}/99-error.txt`, `fatal: ${err.message}\n`, 'utf8');
