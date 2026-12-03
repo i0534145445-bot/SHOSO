@@ -15,6 +15,10 @@ on:
       - "agm-watch-connector/tools/fetch_firmware.py"
       - ".github/workflows/fetch-agm-firmware.yml"
 
+permissions:
+  contents: read
+  checks: write
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -33,6 +37,27 @@ jobs:
       - name: Remove report from artifact if it could contain account data
         if: always()
         run: rm -f agm-watch-connector/fw_out/report.json
+      - name: Inspect firmware and publish report as a check run
+        if: always()
+        working-directory: agm-watch-connector
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=$(ls fw_out/*.bin 2>/dev/null | head -1) || true
+          [ -n "$f" ] || exit 0
+          python tools/fw_inspect.py "$f" > inspect.txt
+          [ -f tools/fw_rebuild.py ] && python tools/fw_rebuild.py "$f" fw_out/rebuilt.bin >> inspect.txt 2>&1 || true
+          python - <<'PY'
+          import json, os, subprocess
+          t = open("inspect.txt", encoding="utf-8", errors="replace").read()
+          parts = [t[i:i + 60000] for i in range(0, len(t), 60000)][:20]
+          for n, p in enumerate(parts):
+              body = {"name": f"fw-inspect-{n}", "head_sha": os.environ["GITHUB_SHA"], "status": "completed",
+                      "conclusion": "neutral", "output": {"title": f"fw-inspect part {n}", "summary": "AGM firmware inspection", "text": p}}
+              subprocess.run(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs", "--input", "-"],
+                             input=json.dumps(body), text=True, check=True, capture_output=True)
+          print("parts", len(parts))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
