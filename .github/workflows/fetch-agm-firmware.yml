@@ -1,0 +1,35 @@
+name: Fetch official AGM watch firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      device_type:
+        description: "deviceType reported by the watch"
+        default: "50073"
+      version:
+        description: "current firmware version on the watch"
+        default: "1.0.44"
+  push:
+    paths:
+      - "agm-watch-connector/agm_watch/cloud.py"
+      - "agm-watch-connector/tools/fetch_firmware.py"
+      - ".github/workflows/fetch-agm-firmware.yml"
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography
+      - name: Query AGM Nexus servers (same request the phone app makes)
+        working-directory: agm-watch-connector
+        run: python tools/fetch_firmware.py "${{ github.event.inputs.device_type || '50073' }}" "${{ github.event.inputs.version || '1.0.44' }}" fw_out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AGM-official-firmware
+          path: agm-watch-connector/fw_out/
+          if-no-files-found: warn

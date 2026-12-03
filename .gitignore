@@ -8,3 +8,7 @@ coverage/
 google_drive/
 __pycache__/
 *.pyc
+
+# downloaded vendor firmware (never commit)
+fw_out/
+*.bin
