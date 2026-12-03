@@ -80,6 +80,12 @@ def post(base: str, path: str, params: Optional[Dict[str, Any]] = None,
         out = json.loads(body)
     except ValueError:
         return {"_raw": body}
+    # the server answers {"result": "<base64 AES>"} -> decrypt to the real envelope
+    if isinstance(out, dict) and isinstance(out.get("result"), str) and len(out) == 1:
+        try:
+            out = json.loads(aes_decrypt(out["result"]))
+        except Exception:
+            pass
     # some deployments return encrypted data strings
     if isinstance(out.get("data"), str) and out["data"] and not out["data"].startswith(("{", "[")):
         try:
