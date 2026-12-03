@@ -1,0 +1,40 @@
+name: Fetch AGM firmware (logged-in, encrypted handoff)
+
+on:
+  push:
+    paths:
+      - "agm-watch-connector/tools/account_fetch.py"
+      - ".github/workflows/fetch-agm-firmware-account.yml"
+      - ".agm/trigger"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agm-account-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography
+      - name: One-time key handoff, login and firmware query
+        working-directory: agm-watch-connector
+        run: python tools/account_fetch.py 50073 1.0.44
+      - name: Drop report (may contain account data)
+        if: always()
+        run: rm -f agm-watch-connector/fw_out/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AGM-official-firmware-account
+          path: agm-watch-connector/fw_out/
+          if-no-files-found: warn

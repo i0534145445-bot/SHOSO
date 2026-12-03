@@ -130,6 +130,85 @@ def download(url: str, path: str, timeout: float = 120) -> Dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------- account (same calls as the app)
+def _phone_fields(area: str) -> Dict[str, Any]:
+    return {"phoneSystemType": 2, "phoneType": "Google Pixel 7", "phoneSystemVersion": "13",
+            "phoneMac": "", "meid": "", "registrationArea": area}
+
+
+def account_login(base: str, email: str, password: str, area: str = "il",
+                  register_if_missing: bool = True) -> Dict[str, Any]:
+    """queryByLoginName -> (register, accountType "2" = e-mail) -> login.
+    Returns {"state", "token", "userId", ...}; the token is never logged."""
+    out: Dict[str, Any] = {}
+    q = post(base, "ffit/user/queryByLoginName", {"loginName": email})
+    out["query"] = {k: q.get(k) for k in ("code", "codeMsg", "result")}
+    if q.get("code") == "0004" and register_if_missing:  # 0004 = not registered, 0003 = exists
+        body = {"loginName": email, "password": password, "accountType": "2",
+                "registerTime": time.strftime("%Y-%m-%d %H:%M:%S"), **_phone_fields(area)}
+        r = post(base, "ffit/user/register", body)
+        out["register"] = {k: r.get(k) for k in ("code", "codeMsg", "result")}
+    l = post(base, "ffit/user/login", {"loginName": email, "password": password, **_phone_fields(area)})
+    out["login"] = {k: l.get(k) for k in ("code", "codeMsg", "result")}
+    d = l.get("data") if isinstance(l.get("data"), dict) else {}
+    out["token"] = d.get("authorization") or ""
+    out["userId"] = str(d.get("userId") or "")
+    out["state"] = "ok" if out["token"] else "failed"
+    return out
+
+
+def firmware_with_account(device_type: str, version: str, email: str, password: str,
+                          area: str = "il") -> Dict[str, Any]:
+    rep: Dict[str, Any] = {"deviceType": device_type, "versionBefore": version, "servers": {}}
+    for base in SERVERS:
+        s: Dict[str, Any] = {}
+        rep["servers"][base] = s
+        try:
+            acc = account_login(base, email, password, area)
+        except Exception as e:
+            s["account_error"] = repr(e)
+            continue
+        tok, uid = acc.pop("token"), acc.get("userId", "")
+        s["account"] = acc
+        if not tok:
+            continue
+        platform = ""
+        try:
+            plist = product_list(base, tok)
+            mine = [p for p in plist if str(p.get("deviceType")) == str(device_type)]
+            s["products_total"] = len(plist)
+            s["product"] = mine[0] if mine else None
+            if mine:
+                platform = str(mine[0].get("firmwarePlatform") or "")
+            else:
+                s["product_raw"] = json.dumps(LAST_PRODUCT_RAW, ensure_ascii=False)[:600]
+        except Exception as e:
+            s["product_error"] = repr(e)
+        for path, body in (("infowear/product/info", {"deviceType": str(device_type)}),
+                           ("infowear/product/versionInfo", {"deviceType": str(device_type),
+                                                             "deviceVersion": version})):
+            try:
+                r = post(base, path, body, tok)
+                s[path] = json.dumps(r, ensure_ascii=False)[:1500]
+                d = r.get("data") if isinstance(r, dict) else None
+                if isinstance(d, dict) and d.get("firmwarePlatform") and not platform:
+                    platform = str(d["firmwarePlatform"])
+            except Exception as e:
+                s[path] = repr(e)
+        s["firmwarePlatform"] = platform
+        for vb in (version, "0"):
+            try:
+                r = check_firmware(base, device_type, vb, platform, uid, tok)
+            except Exception as e:
+                s[f"check_{vb}"] = repr(e)
+                continue
+            s[f"check_{vb}"] = r
+            d = r.get("data") if isinstance(r, dict) else None
+            if isinstance(d, dict) and d.get("versionUrl") and not rep.get("found"):
+                rep["found"] = {"server": base, **d}
+    return rep
+
+
 # firmwarePlatform is numeric on the server (text values -> "system exception").
 # The real value comes from infowear/product/list (needs login); without it we try a small range.
 PLATFORM_GUESSES = [""] + [str(i) for i in range(0, 11)]

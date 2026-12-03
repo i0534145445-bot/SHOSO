@@ -22,7 +22,11 @@ def main():
     ver = sys.argv[2] if len(sys.argv) > 2 else "1.0.44"
     out = sys.argv[3] if len(sys.argv) > 3 else "fw_out"
     os.makedirs(out, exist_ok=True)
-    rep = cloud.find_firmware(dev, ver)
+    email, pw = os.environ.get("AGM_EMAIL", ""), os.environ.get("AGM_PASSWORD", "")
+    if email and pw:
+        rep = cloud.firmware_with_account(dev, ver, email, pw, os.environ.get("AGM_AREA", "il"))
+    else:
+        rep = cloud.find_firmware(dev, ver)
     found = rep.get("found")
     if found:
         url = found["versionUrl"]
@@ -39,6 +43,8 @@ def main():
         summ[base] = {k: (v if k != "product" else (v or {}).get("firmwarePlatform"))
                       for k, v in s.items()}
     txt = json.dumps(summ, ensure_ascii=False)
+    if email:  # public repo: never echo the account name (secrets are masked anyway)
+        txt = txt.replace(email, "<email>")
     for i in range(0, min(len(txt), 24000), 3500):
         gh_notice(f"fw-report-{i // 3500}", txt[i:i + 3500])
     print(json.dumps(rep, ensure_ascii=False, indent=2)[:20000])

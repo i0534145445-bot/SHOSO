@@ -26,7 +26,13 @@ jobs:
       - run: pip install cryptography
       - name: Query AGM Nexus servers (same request the phone app makes)
         working-directory: agm-watch-connector
+        env:
+          AGM_EMAIL: ${{ secrets.AGM_EMAIL }}
+          AGM_PASSWORD: ${{ secrets.AGM_PASSWORD }}
         run: python tools/fetch_firmware.py "${{ github.event.inputs.device_type || '50073' }}" "${{ github.event.inputs.version || '1.0.44' }}" fw_out
+      - name: Remove report from artifact if it could contain account data
+        if: always()
+        run: rm -f agm-watch-connector/fw_out/report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
