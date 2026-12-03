@@ -13,6 +13,7 @@ on:
     paths:
       - "agm-watch-connector/agm_watch/cloud.py"
       - "agm-watch-connector/tools/fetch_firmware.py"
+      - "agm-watch-connector/tools/fw_*.py"
       - ".github/workflows/fetch-agm-firmware.yml"
 
 permissions:
