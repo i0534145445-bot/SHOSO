@@ -44,8 +44,8 @@ def _gen_prime(bits):
             return x
 
 
-def _rsa_keypair():
-    p, q = _gen_prime(256), _gen_prime(256)
+def _rsa_keypair(bits=256):
+    p, q = _gen_prime(bits), _gen_prime(bits)
     n = p * q
     e = 65537
     d = pow(e, -1, (p - 1) * (q - 1))
@@ -87,18 +87,25 @@ class FwSignMathTest(unittest.TestCase):
         self.assertTrue(rep["header"]["checksum_is_inv_crc32_payload"])
 
     def test_detects_synthetic_pss_signature(self):
-        n, e, d = _rsa_keypair()
+        # SHA-256 PSS with a 32-byte salt needs emLen >= 66, so a 512-bit key
+        # is too small: use a 768-bit one. The modulus must also be inside the
+        # image so the scan can find it, and EM must be < n for a real RSA sig.
+        n, e, d = _rsa_keypair(384)
         sig_len = (n.bit_length() + 7) // 8
-        image = os.urandom(2048)
-        mhash = hashlib.sha256(image).digest()
-        hlen = len(mhash)
-        dblen = sig_len - hlen - 1
-        salt = os.urandom(hlen)
-        h = hashlib.sha256(b"\x00" * 8 + mhash + salt).digest()
-        db = b"\x00" * (dblen - hlen - 1) + b"\x01" + salt
-        em = bytes(a ^ b for a, b in zip(db, fsm.mgf1(h, dblen, "sha256"))) + h + b"\xbc"
-        self.assertEqual(len(em), sig_len)
-        sig = pow(int.from_bytes(em, "big"), d, n).to_bytes(sig_len, "big")
+        while True:
+            image = os.urandom(2048) + n.to_bytes(sig_len, "big")
+            mhash = hashlib.sha256(image).digest()
+            hlen = len(mhash)
+            dblen = sig_len - hlen - 1
+            salt = os.urandom(hlen)
+            h = hashlib.sha256(b"\x00" * 8 + mhash + salt).digest()
+            db = b"\x00" * (dblen - hlen - 1) + b"\x01" + salt
+            em = bytes(a ^ b for a, b in zip(db, fsm.mgf1(h, dblen, "sha256"))) + h + b"\xbc"
+            self.assertEqual(len(em), sig_len)
+            m = int.from_bytes(em, "big")
+            if m < n:
+                break
+        sig = pow(m, d, n).to_bytes(sig_len, "big")
         for path in _package(image, sig):
             rep = fsm.analyze(path, sig_len=sig_len, max_pow=5000)
         self.assertTrue(rep.get("hits"), rep)

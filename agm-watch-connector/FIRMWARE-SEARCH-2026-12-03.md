@@ -55,3 +55,16 @@ There is nothing official to flash. When AGM publishes one, rerun the workflow a
 - `tools/fw_rebuild.py` unpacks it to image.bin + signature.bin, recomputes the checksum and repacks.
   Result on the real file (CI): **byte-identical** (same sha256).
 - Because of the signature block, a *modified* image cannot be made valid. Only the original (or this identical rebuild) is safe to flash.
+
+## Update 3: the signature math is identified
+- The 256-byte tail block = **RSA-2048, PKCS#1 v1.5, SHA-256** over the image.
+  Sources: SiFli SF32LB52x secure-bootloader docs (294-byte DER public key in
+  the Flash Config Table @0x10000104, SHA256 + private-key signature, eFuse hash
+  write-once) and OpenSiFli/SiFli-SDK `middleware/dfu/dfu_sec.c`
+  (`MBEDTLS_RSA_PKCS_V15` + `MBEDTLS_MD_SHA256` + `mbedtls_pk_verify`, key from
+  `g_sec_config->sig_pub_key`).
+- Wrapper checksum fully solved: `~CRC32(payload)` = 0x547D84F4 (verified).
+- `tools/fw_sign_math.py` scans the package for a modulus and runs full
+  PKCS#1 v1.5 / textbook / PSS checks: no key in the package (as expected) and
+  none in the APK (only TLS root CAs). Checker proven by synthetic-key tests.
+- Full write-up: SIGNATURE-MATH-2026-12-03.md.
