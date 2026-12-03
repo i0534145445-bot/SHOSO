@@ -236,6 +236,41 @@ def analyze(path: str, sig_len: int = 256, max_pow: int = 6000000,
             res = try_window(tag, d[off:off + sig_len], exponents)
             if res:
                 hits.append(res)
+    # Text-encoded keys: bare hex (512 chars), colon/space hex, base64 (incl. PEM bodies).
+    str_cands = []
+
+    def add_text_key(tag, n_bytes):
+        if len(n_bytes) == sig_len:
+            str_cands.append((tag, int.from_bytes(n_bytes, "big")))
+        elif len(n_bytes) == sig_len - 1:
+            str_cands.append((tag, int.from_bytes(b"\x00" + n_bytes, "big")))
+
+    for m in re.finditer(rb"\b(?:[0-9a-fA-F]{2}){%d,%d}\b" % (sig_len // 2 - 2, sig_len // 2), d):
+        raw = bytes.fromhex(m.group().decode())
+        add_text_key(f"hexstr@{m.start():#x}", b"\x00" * (sig_len - len(raw)) + raw)
+    for m in re.finditer(rb"(?:[0-9a-fA-F]{2}[: ]){%d}[0-9a-fA-F]{2}" % (sig_len - 1), d):
+        add_text_key(f"colhex@{m.start():#x}",
+                     bytes.fromhex(m.group().decode().replace(":", "").replace(" ", "")))
+    for m in re.finditer(rb"[A-Za-z0-9+/]{%d}={0,2}" % (4 * ((sig_len + 2) // 3) - 4), d):
+        try:
+            blob = base64.b64decode(m.group())
+        except Exception:
+            continue
+        der = list(re.finditer(re.escape(DER257), blob))
+        if der:
+            n_bytes = blob[der[0].end():der[0].end() + sig_len]
+            add_text_key(f"b64der@{m.start():#x}", n_bytes)
+        elif len(blob) == sig_len:
+            add_text_key(f"b64raw@{m.start():#x}", blob)
+    rep["text_key_candidates"] = [t for t, _ in str_cands]
+    for tag, n in str_cands:
+        if not hits and not capped:
+            for order, s in (("S_BE/n_BE", s_be), ("S_LE/n_LE", s_le),
+                             ("S_BE/n_LE", s_le), ("S_LE/n_BE", s_be)):
+                res = attempt(s, n, tag, order, exponents)
+                if res:
+                    hits.append(res)
+                    break
     for m in PEM_RE.finditer(d):
         try:
             blob = base64.b64decode(re.sub(rb"\s", b"", m.group(2)))
@@ -247,6 +282,18 @@ def analyze(path: str, sig_len: int = 256, max_pow: int = 6000000,
                 res = attempt(s_be, n, "pem-der", "S_BE/n_BE", exponents)
                 if res:
                     hits.append(res)
+    # Strings that hint where verification code / keys live.
+    strong, weak = [], []
+    for m in re.finditer(rb"[\x20-\x7e]{6,}", d):
+        s = m.group().decode(errors="replace")
+        if re.search(r"(?i)rsa|pubkey|public.?key|modulus|signatur", s):
+            strong.append(f"{m.start():#x} {s[:90]}")
+        elif re.search(r"(?i)(verify|signature|sign)\w*.{0,24}(ota|firm|image|package|dfu|updat)"
+                       r"|(ota|firm|image|package|dfu|updat)\w*.{0,24}(verify|signature|sign)", s):
+            weak.append(f"{m.start():#x} {s[:90]}")
+        if len(strong) >= 40 and len(weak) >= 20:
+            break
+    rep["keyish_strings"] = {"strong": strong[:40], "ota_sign": weak[:20]}
     # Phase B: raw aligned windows (a plain C array key), entropy-filtered.
     kept = []
     raw_seen = 0
