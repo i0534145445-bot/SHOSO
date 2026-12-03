@@ -1,0 +1,266 @@
+move-object/from16 v1, v18
+const-string v2, ":"
+const-string v3, " "
+const-string v4, "."
+const-string v5, "v"
+new-instance v0, Landroid/os/ParcelUuid;
+sget-object v6, Lcom/zhapp/ble/utils/UuidUtils;->SCAN_RECORD Ljava/util/UUID;
+invoke-direct v0, v6, Landroid/os/ParcelUuid;-><init>(Ljava/util/UUID;)V
+move-object/from16 v6, v19
+invoke-interface v6, v0, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+move-result-object v0
+move-object v6, v0
+check-cast v6, [B
+if-nez v6, +004h
+goto/16 +1d5h
+const/4 v7, 6
+const/4 v8, 7
+const/16 v9, 8
+new-instance v0, Ljava/lang/StringBuilder;
+invoke-direct v0, Ljava/lang/StringBuilder;-><init>()V
+aget-byte v10, v6, v8
+and-int/lit16 v10, v10, 255
+shl-int/2addr v10, v9
+aget-byte v11, v6, v7
+and-int/lit16 v11, v11, 255
+or-int/2addr v10, v11
+invoke-virtual v0, v10, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+const-string v10, ""
+invoke-virtual v0, v10, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+invoke-virtual v0, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+move-result-object v0
+iput-object v0, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->deviceType Ljava/lang/String;
+goto +5h
+move-exception v0
+invoke-virtual v0, Ljava/lang/Throwable;->printStackTrace()V
+iget-object v0, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->deviceType Ljava/lang/String;
+const-string v10, "50000"
+invoke-static v0, v10, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence; Ljava/lang/CharSequence;)Z
+move-result v0
+const/4 v10, 1
+if-eqz v0, +008h
+array-length v0, v6
+if-ne v0, v9, +005h
+iput-boolean v10, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isDfu Z
+return-void 
+const/16 v0, 10
+const/16 v11, 9
+aget-byte v12, v6, v9
+and-int/lit16 v12, v12, 255
+shl-int/lit8 v12, v12, 16
+aget-byte v13, v6, v11
+and-int/lit16 v13, v13, 255
+shl-int/2addr v13, v9
+or-int/2addr v12, v13
+aget-byte v13, v6, v0
+and-int/lit16 v13, v13, 255
+or-int/2addr v12, v13
+iput v12, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->deviceVersion I
+new-instance v12, Ljava/lang/StringBuilder;
+invoke-direct v12, v5, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+aget-byte v13, v6, v9
+and-int/lit16 v13, v13, 255
+invoke-virtual v12, v13, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+invoke-virtual v12, v4, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+aget-byte v13, v6, v11
+and-int/lit16 v13, v13, 255
+invoke-virtual v12, v13, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+invoke-virtual v12, v4, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+aget-byte v13, v6, v0
+and-int/lit16 v13, v13, 255
+invoke-virtual v12, v13, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+invoke-virtual v12, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+move-result-object v12
+iput-object v12, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->deviceVersionName Ljava/lang/String;
+new-instance v12, Ljava/lang/StringBuilder;
+array-length v13, v6
+invoke-direct v12, v13, Ljava/lang/StringBuilder;-><init>(I)V
+array-length v13, v6
+const/4 v14, 0
+const/4 v15, 0
+if-ge v15, v13, +024h
+aget-byte v16, v6, v15
+const/16 v19, 10
+sget-object v0, Ljava/util/Locale;->ENGLISH Ljava/util/Locale;
+invoke-static/range v16, Ljava/lang/Byte;->valueOf(B)Ljava/lang/Byte;
+move-result-object v16
+const/16 v17, 6
+new-array v7, v10, [Ljava/lang/Object;
+aput-object v16, v7, v14
+const/16 v16, 7
+const-string v8, "%02X "
+invoke-static v0, v8, v7, Ljava/lang/String;->format(Ljava/util/Locale; Ljava/lang/String; [Ljava/lang/Object;)Ljava/lang/String;
+move-result-object v0
+invoke-virtual v12, v0, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+add-int/lit8 v15, v15, 1
+const/16 v0, 10
+const/4 v7, 6
+const/4 v8, 7
+goto -23h
+const/16 v19, 10
+const/16 v16, 7
+const/16 v17, 6
+invoke-virtual v12, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+move-result-object v0
+iput-object v0, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->serviceDataString Ljava/lang/String;
+const/16 v7, 14
+const/16 v8, 20
+invoke-virtual v0, v3, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+move-result-object v0
+array-length v12, v0
+if-lt v12, v8, +026h
+new-instance v12, Ljava/lang/StringBuilder;
+invoke-direct v12, Ljava/lang/StringBuilder;-><init>()V
+const/16 v13, 14
+if-ge v13, v8, +011h
+aget-object v15, v0, v13
+invoke-virtual v12, v15, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+const/16 v15, 19
+if-eq v13, v15, +005h
+invoke-virtual v12, v2, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+add-int/lit8 v13, v13, 1
+goto -10h
+invoke-virtual v12, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+move-result-object v0
+sget-object v12, Ljava/util/Locale;->ENGLISH Ljava/util/Locale;
+invoke-virtual v0, v12, Ljava/lang/String;->toUpperCase(Ljava/util/Locale;)Ljava/lang/String;
+move-result-object v0
+iput-object v0, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->headsetMac Ljava/lang/String;
+iget-object v0, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->serviceDataString Ljava/lang/String;
+invoke-static v0, Lcom/zhapp/ble/utils/BleUtils;->hexString2bytes(Ljava/lang/String;)[B
+move-result-object v0
+array-length v12, v0
+const/4 v13, 2
+const/16 v15, 11
+if-le v12, v15, +0c6h
+aget-byte v12, v0, v15
+invoke-static v12, Lcom/zhapp/ble/utils/BleUtils;->BinstrToIntArray(B)[I
+move-result-object v12
+aget v15, v12, v14
+if-ne v15, v10, +004h
+const/4 v15, 1
+goto +2h
+const/4 v15, 0
+iput-boolean v15, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isBind Z
+aget v15, v12, v10
+if-nez v15, +004h
+const/4 v15, 1
+goto +2h
+const/4 v15, 0
+iput-boolean v15, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isUserMode Z
+aget v15, v12, v13
+if-ne v15, v10, +004h
+const/4 v15, 1
+goto +2h
+const/4 v15, 0
+iput-boolean v15, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->hasBindingFunction Z
+const/4 v15, 3
+aget v15, v12, v15
+if-ne v15, v10, +004h
+const/4 v15, 1
+goto +2h
+const/4 v15, 0
+iput-boolean v15, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isSupportHeadset Z
+const/4 v15, 4
+aget v15, v12, v15
+if-ne v15, v10, +004h
+const/4 v15, 1
+goto +2h
+const/4 v15, 0
+iput-boolean v15, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isHeadsetBond Z
+const/4 v15, 5
+aget v15, v12, v15
+if-ne v15, v10, +004h
+const/4 v15, 1
+goto +2h
+const/4 v15, 0
+iput-boolean v15, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isHeadsetBroadcast Z
+aget v15, v12, v17
+if-ne v15, v10, +004h
+const/4 v15, 1
+goto +2h
+const/4 v15, 0
+iput-boolean v15, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isDfu Z
+aget v12, v12, v16
+if-nez v12, +00bh
+const-string v2, "Apricot"
+iput-object v2, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->protocolName Ljava/lang/String;
+const-string v2, "APA1.170714.001"
+iput-object v2, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->protocolVersion Ljava/lang/String;
+goto +70h
+const-string v12, "Berry"
+iput-object v12, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->protocolName Ljava/lang/String;
+const-string v12, "BPA1.240915.001"
+iput-object v12, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->protocolVersion Ljava/lang/String;
+aget-byte v12, v6, v19
+and-int/lit16 v12, v12, 255
+shl-int/lit8 v12, v12, 16
+aget-byte v15, v6, v11
+and-int/lit16 v15, v15, 255
+shl-int/2addr v15, v9
+or-int/2addr v12, v15
+aget-byte v15, v6, v9
+and-int/lit16 v15, v15, 255
+or-int/2addr v12, v15
+iput v12, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->deviceVersion I
+new-instance v12, Ljava/lang/StringBuilder;
+invoke-direct v12, Ljava/lang/StringBuilder;-><init>()V
+invoke-virtual v12, v5, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+aget-byte v5, v6, v19
+and-int/lit16 v5, v5, 255
+invoke-virtual v12, v5, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+invoke-virtual v12, v4, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+aget-byte v5, v6, v11
+and-int/lit16 v5, v5, 255
+invoke-virtual v12, v5, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+invoke-virtual v12, v4, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+aget-byte v4, v6, v9
+and-int/lit16 v4, v4, 255
+invoke-virtual v12, v4, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+invoke-virtual v12, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+move-result-object v4
+iput-object v4, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->deviceVersionName Ljava/lang/String;
+iget-object v4, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->serviceDataString Ljava/lang/String;
+invoke-virtual v4, v3, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+move-result-object v3
+array-length v4, v3
+if-lt v4, v8, +024h
+new-instance v4, Ljava/lang/StringBuilder;
+invoke-direct v4, Ljava/lang/StringBuilder;-><init>()V
+if-le v8, v7, +011h
+aget-object v5, v3, v8
+invoke-virtual v4, v5, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+const/16 v5, 15
+if-eq v8, v5, +005h
+invoke-virtual v4, v2, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+add-int/lit8 v8, v8, -1
+goto -10h
+invoke-virtual v4, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+move-result-object v2
+sget-object v3, Ljava/util/Locale;->ENGLISH Ljava/util/Locale;
+invoke-virtual v2, v3, Ljava/lang/String;->toUpperCase(Ljava/util/Locale;)Ljava/lang/String;
+move-result-object v2
+iput-object v2, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->headsetMac Ljava/lang/String;
+array-length v2, v0
+const/16 v3, 12
+if-le v2, v3, +024h
+aget-byte v0, v0, v3
+invoke-static v0, Lcom/zhapp/ble/utils/BleUtils;->BinstrToIntArray(B)[I
+move-result-object v0
+aget v2, v0, v14
+if-ne v2, v10, +004h
+const/4 v2, 1
+goto +2h
+const/4 v2, 0
+iput-boolean v2, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isDualConnection Z
+aget v2, v0, v10
+if-ne v2, v10, +003h
+const/4 v14, 1
+iput-boolean v14, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->isNewPhoneMode Z
+aget v0, v0, v13
+if-ne v0, v10, +00ah
+const-string v0, "Berry-Ring"
+iput-object v0, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->protocolName Ljava/lang/String;
+const-string v0, "BPC1.241120.001"
+iput-object v0, v1, Lcom/zhapp/ble/bean/ScanDeviceBean;->protocolVersion Ljava/lang/String;
+return-void 

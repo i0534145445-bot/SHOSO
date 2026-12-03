@@ -1,0 +1,55 @@
+syntax = "proto2";
+package SA;
+
+enum SETvRemote_TvRemoteID {
+  DEVICE_LIST = 0;
+  SWITCH_DEVICE = 1;
+  KEY_EVENT = 2;
+  ERROR_STATUS = 3;
+}
+enum SETVKeyCode {
+  TV_KEY_POWER = 0;
+  TV_KEY_SOURCE = 1;
+  TV_KEY_BACK = 2;
+  TV_KEY_MENU = 3;
+  TV_KEY_CH_UP = 4;
+  TV_KEY_CH_DOWN = 5;
+  TV_KEY_MUTE = 6;
+  TV_KEY_VOL_UP = 7;
+  TV_KEY_VOL_DOWN = 8;
+  TV_KEY_DPAD_UP = 9;
+  TV_KEY_DPAD_DOWN = 10;
+  TV_KEY_DPAD_LEFT = 11;
+  TV_KEY_DPAD_RIGHT = 12;
+  TV_KEY_DPAD_CENTER = 13;
+  TV_KEY_APP = 14;
+}
+enum SETVErrorStatus {
+  TV_ERROR_NETWORK_DISCONNECTED = 0;
+  TV_ERROR_TV_NOT_PAIRED = 1;
+  TV_ERROR_ICON_CONFIG_ERROR = 2;
+  TV_ERROR_PROFILE_CORRUPTED = 3;
+}
+message SETVRemote {
+  oneof payload {
+    .SA.SETVDeviceList device_list = 1;
+    .SA.SETVSwitchDevice switch_device = 2;
+    .SA.SETVKeyEvent key_event = 3;
+    .SA.SETVErrorStatus error_status = 4;
+  }
+}
+message SETVDeviceInfo {
+  required string device_id = 1;
+  required string device_name = 2;
+}
+message SETVDeviceList {
+  repeated .SA.SETVDeviceInfo list = 1;
+  required string active_device_id = 2;
+}
+message SETVSwitchDevice {
+  required string device_id = 1;
+}
+message SETVKeyEvent {
+  required .SA.SETVKeyCode key_code = 1;
+  optional uint32 app_index = 2;
+}

@@ -1,0 +1,37 @@
+syntax = "proto2";
+package SA;
+
+message SEGnss {
+  enum GnssID {
+    REQUEST_ONLINE = 0;
+    REQUEST_OFFLINE = 1;
+    SEND_GPS_INFO = 2;
+    REQUEST_GPS_INFO = 3;
+    APP_REQUEST_AGPS_INFO = 4;
+  }
+  oneof payload {
+    uint32 days = 1;
+    .SA.Data data = 2;
+    .SA.GpsInfo gps_info = 3;
+  }
+}
+message Data {
+  enum Type {
+    AGPS = 1;
+    BEIDOU = 2;
+    GALILEO = 3;
+    LUODA = 4;
+  }
+  required .SA.Data.Type type = 1;
+  required string source = 2;
+  required bool need_send_agps_status = 3;
+  optional uint32 days = 4;
+  optional bool need_gps_info = 5;
+  optional uint32 expected_slice_length = 6;
+}
+message GpsInfo {
+  required uint32 timestamp = 1;
+  required double longitude = 2;
+  required double latitude = 3;
+  optional double altitude = 4;
+}

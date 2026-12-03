@@ -1,0 +1,34 @@
+syntax = "proto2";
+package SA;
+
+enum SESystemtime_SystemtimeID {
+  SET_SYSTEM_TIME = 0;
+  SET_12_24_TIME_TYPE = 1;
+  GET_WORLD_CLOCK_INFO = 2;
+  SET_WORLD_CLOCK_INFO = 3;
+  REQUEST_WORLD_CLOCK_INFO = 4;
+  GET_12_24_TIME_TYPE = 5;
+  REQUEST__12_24_TIME_TYPE = 6;
+}
+message SESystemTime {
+  oneof payload {
+    .SA.SETimeSet time_set = 1;
+    .SA.SEWorldClockInfo world_clock_info = 2;
+    .SA.SEWorldClockInfo.SEList world_clock_info_list = 3;
+  }
+}
+message SETimeSet {
+  optional uint32 timestamp = 1;
+  optional sint32 offset = 2;
+  optional bool time_format = 3;
+}
+message SEWorldClockInfo {
+  message SEList {
+    repeated .SA.SEWorldClockInfo list = 1;
+  }
+  required string city_name = 1;
+  required double longitude = 2;
+  required double latitude = 3;
+  required sint32 offset = 4;
+  optional uint32 city_id = 5;
+}

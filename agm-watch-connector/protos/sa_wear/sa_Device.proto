@@ -1,0 +1,88 @@
+syntax = "proto2";
+package SA;
+
+enum SEDevice_DeviceID {
+  GET_DEVICE_INFO = 0;
+  GET_DEVICE_BATTERY_STATUS = 1;
+  GET_DEVICE_DISCONNECT_REASON = 2;
+  GET_MPT_POWER_LOG = 3;
+  GET_MPT_POWER_LOG_LIST = 4;
+  DEVICE_BATTERY_VALUE_REQUEST = 5;
+  DEVICE_SOCKECT_CONNECT_REQUEST = 6;
+  DEVICE_SOCKECT_MESSAGE_SEND = 7;
+  PHONE_SOCKECT_MESSAGE_SEND = 8;
+  DEVICE_SOCKECT_MESSAGE_DISCONNECT = 9;
+  DEVICE_NETWORK_STATUS_REQUEST = 10;
+  PHONE_NETWORK_STATUS_SEND = 11;
+}
+message SEDevice {
+  oneof payload {
+    .SA.SEDeviceInfo device_info = 1;
+    .SA.SEDeviceBatteryStatus device_battery_status = 2;
+    .SA.SEMptPowerLog mpt_power_log = 3;
+    .SA.SEMptPowerLog.List mpt_power_log_list = 4;
+    .SA.SEDeviceBatteryValue device_battery_value_request = 5;
+    .SA.SESockectConnectCfg socket_connect_cfg = 6;
+    .SA.SESockectResp sockect_resp = 7;
+    .SA.SESockectMessageData sockect_message_data = 8;
+    uint32 network_status = 9;
+  }
+}
+message SEDeviceInfo {
+  required string firmware_version = 1;
+  required string equipment_number = 2;
+  required string mac = 3;
+  required string serial_number = 4;
+  required .SA.SEDeviceBatteryStatus device_battery_status = 5;
+  optional bool remote_device_remote_camera_switch = 6;
+  optional bool sports_icon_function_protocol_switch = 7;
+  optional uint32 last_disconnect_reason = 8;
+  optional uint32 last_disconnect_timestamp = 9;
+  optional bool spp_support_flat = 10;
+}
+message SEDeviceBatteryValue {
+  required uint32 device_battery_value = 1;
+}
+message SEDeviceBatteryStatus {
+  enum SEChargeStatus {
+    UNKNOWN = 0;
+    CHARGING = 1;
+    NOT_CHARGING = 2;
+    FULL = 3;
+  }
+  required uint32 capacity = 1;
+  optional .SA.SEDeviceBatteryStatus.SEChargeStatus charge_status = 2;
+}
+message SEPowerLog {
+  message List {
+    repeated .SA.SEPowerLog list = 1;
+  }
+  required uint32 id = 1;
+  required uint32 quantity = 2;
+  required uint32 percent = 3;
+}
+message SEMptPowerLog {
+  message List {
+    repeated .SA.SEMptPowerLog list = 1;
+  }
+  required uint32 timestamp = 1;
+  required uint32 power_percent = 2;
+  required .SA.SEPowerLog.List power_log_list = 3;
+  optional uint32 end_timestamp = 4;
+}
+message SESockectConnectCfg {
+  required string host = 1;
+  required uint32 type = 2;
+  required uint32 port = 3;
+  required uint32 connectTimeout = 4;
+  required uint32 sendTimeout = 5;
+  required uint32 recvTimeout = 6;
+}
+message SESockectResp {
+  required uint32 uuid = 1;
+  required uint32 resp_type = 2;
+}
+message SESockectMessageData {
+  required uint32 uuid = 1;
+  required bytes messageData = 2;
+}

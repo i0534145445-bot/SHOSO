@@ -1,0 +1,89 @@
+syntax = "proto2";
+package SA;
+
+enum SEFactory_FactoryID {
+  FILE_INFO_UPDATE = 0;
+  PHONE_SEND_HEART_RATE_SWITCH = 1;
+  HEART_RATE_LEAKAGE_UPDATE = 2;
+  HEART_RATE_LEAKAGE_RAW_DATE_UPDATE = 3;
+  PHONE_REQUEST_LOG_UPDATE = 4;
+  WEAR_SEND_LOG_STATE = 5;
+  PHONE_SEND_BLUETOOTH_NAME_SETTING = 6;
+  PHONE_GET_BLUETOOTH_NAME_SETTING = 7;
+  PHONE_SEND_GSENSOR_GEOMAGNETIC_SWITCH = 8;
+  GSENSOR_GEOMAGNETIC_RAW_DATE_UPDATE = 9;
+  PHONE_SEND_TRIAXIAL_SWITCH = 10;
+  TRIAXIAL_RAW_DATE_UPDATE = 11;
+  PHONE_REQUEST_FILE_INFO_UPDATE = 12;
+  PHONE_REQUEST_UPLOAD_BURIED_FILES = 13;
+}
+enum SEHeartRateSwitch {
+  HEART_RATE_START = 0;
+  HEART_RATE_STOP = 1;
+}
+enum SEGsensorGeomagneticSwitch {
+  GSENSOR_GEOMAGNETIC_START = 0;
+  GSENSOR_GEOMAGNETIC_STOP = 1;
+}
+enum SETriaxialSwitch {
+  TRIAXIAL_START = 0;
+  TRIAXIAL_STOP = 1;
+}
+enum SELogRespond {
+  START_LOG_UPDATE = 0;
+  STOP_LOG_UPDATE = 1;
+  NO_LOG = 2;
+}
+message SEFactory {
+  oneof payload {
+    .SA.SEFileInfo file = 1;
+    .SA.SEHeartRateSwitch heart_rate_switch = 2;
+    .SA.SEHeartRateLeakage heart_rate_leakage = 3;
+    .SA.SEHeartRateLeakageRawDate heart_rate_leakage_raw_date = 4;
+    .SA.SELogRespond log_respond = 5;
+    .SA.SEBluetoothNameSetting bluetooth_name_setting = 6;
+    .SA.SEGsensorGeomagneticSwitch gsensor_geomagnetic_switch = 7;
+    .SA.SEGsensorGeomagneticRawDate gsensor_geomagnetic_raw_date = 8;
+    .SA.SETriaxialSwitch triaxial_switch = 9;
+    .SA.SETriaxialRawDate triaxial_raw_date = 10;
+    .SA.SEBuriedFiles buried_file = 11;
+  }
+}
+message SEFileInfo {
+  required string file_name = 1;
+  required bytes data = 2;
+  optional uint32 file_state = 3;
+}
+message SEHeartRateLeakage {
+  required uint32 leakage_type = 1;
+  required uint32 green_light = 2;
+  required uint32 infrared = 3;
+  required uint32 red_light = 4;
+  required uint32 ambient_light = 5;
+}
+message SEHeartRateLeakageRawDate {
+  required bytes data = 1;
+}
+message SEGsensorGeomagneticRawDate {
+  required bytes data = 1;
+}
+message SETriaxialRawDate {
+  required bytes data = 1;
+}
+message SEBluetoothNameSetting {
+  enum SESeetingRequestType {
+    SEETING_SUCCESS = 0;
+    SEETING_FAIL = 1;
+    SEETING_CRC_ERROR = 2;
+    SEETING_NAME_TOO_LONG = 3;
+    SEETING_NAME_CHARACTER_NON_COMPLIANCE = 4;
+    SEETING_NAME_NO_PERMISSION = 5;
+  }
+  required string bluetooth_name = 1;
+  required uint32 bluetooth_name_crc = 2;
+  optional .SA.SEBluetoothNameSetting.SESeetingRequestType setting_request_type = 3;
+}
+message SEBuriedFiles {
+  required string file_name = 1;
+  required bytes buried_files_ids = 2;
+}

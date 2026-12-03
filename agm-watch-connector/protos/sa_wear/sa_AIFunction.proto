@@ -1,0 +1,134 @@
+syntax = "proto2";
+package SA;
+import "sa_Common.proto";
+
+enum SEAIFunction_ID {
+  AI_DEVICE_SEND_VOICE_CMD = 0;
+  AI_APP_SEND_VOICE_CMD = 1;
+  AI_APP_SEND_TRANSLATED_TEXT = 2;
+  AI_APP_SEND_ANSWER_TEXT = 3;
+  AI_APP_VIEW_TEMPLATE_UI = 4;
+  AI_APP_HISTORY_TEMPLATE_UI = 5;
+  AI_APP_SET_ACTION_TEMPLATE = 6;
+  AI_APP_TOGGLE_TEMPLATE_UI = 7;
+  AI_APP_OPEN_APP_FUNCTION = 8;
+  AI_ERROR_CODE = 9;
+}
+enum SEVoiceType {
+  VOICE_TYPE_AI = 0;
+  VOICE_TYPE_ALEXA = 1;
+  VOICE_TYPE_QUICK_REPLY = 2;
+}
+enum SEVoiceFormat {
+  VOICE_FORMAT_OPUS = 0;
+  VOICE_FORMAT_MP3 = 1;
+  VOICE_FORMAT_AAC = 2;
+  VOICE_FORMAT_WAV = 3;
+  VOICE_FORMAT_PCM = 4;
+  VOICE_FORMAT_FLAC = 5;
+  VOICE_FORMAT_AMR = 6;
+  VOICE_FORMAT_SBC = 7;
+  VOICE_FORMAT_SPEEX = 8;
+  VOICE_FORMAT_OGG = 9;
+}
+message SEAIFunction {
+  oneof payload {
+    .SA.SEVoiceCmd voice_cmd = 1;
+    string app_text = 2;
+    .SA.SEViewTemplateUI view_template_UI = 3;
+    .SA.SEHistoryTemplateUI history_template_UI = 4;
+    .SA.SESetActionTemplate set_action_template = 5;
+    .SA.SEToggleTemplateUI toggle_template_UI = 6;
+    .SA.SEOpenAppFunction open_app_function = 7;
+    uint32 error_code = 8;
+  }
+}
+message SEVoiceCmd {
+  required uint32 voice_state = 1;
+  optional string voice_name = 2;
+  optional .SA.SEVoiceType type = 3;
+  optional .SA.SEVoiceFormat format = 4;
+  optional uint32 sample_rate = 5;
+  optional uint32 bit_depth = 6;
+  optional uint32 channels = 7;
+}
+message SEViewTemplateUI {
+  required string title = 1;
+  required string value = 2;
+  required string unit = 3;
+  required string footer = 4;
+  optional .SA.SETime action_time = 5;
+}
+message SEHistoryTemplateUI {
+  message SESummary {
+    required uint32 max_value = 1;
+    required uint32 min_value = 2;
+    required uint32 avg_value = 3;
+    required string unit = 4;
+  }
+  message ChartData {
+    required .SA.SETimeDate time_date = 1;
+    required uint32 week = 2;
+    required uint32 chart_value = 3;
+    required string category = 4;
+  }
+  message ChartDataList {
+    repeated .SA.SEHistoryTemplateUI.ChartData chart_list = 1;
+  }
+  required string title = 1;
+  optional string period = 2;
+  optional string value_title = 3;
+  required uint32 y_max = 4;
+  optional .SA.SEHistoryTemplateUI.SESummary summary = 5;
+  optional .SA.SEHistoryTemplateUI.ChartDataList chart_data_list = 6;
+}
+message SESetActionTemplate {
+  required uint32 scenario = 1;
+  optional uint32 threshold_value = 2;
+  optional .SA.SETimeDate time_date = 3;
+  optional string unit = 4;
+  optional .SA.SETime action_time = 5;
+}
+message SEToggleTemplateUI {
+  required uint32 scenario = 1;
+  required bool toggle_status = 2;
+  optional .SA.SETime action_time = 3;
+}
+message SEOpenAppFunction {
+  required uint32 function = 1;
+  optional .SA.SETime action_time = 2;
+  optional uint32 workout_type = 3;
+  optional .SA.SEAIClockInfo.SEList clock_info_list = 4;
+  optional uint32 duration = 5;
+  optional string contacts_number = 6;
+  optional uint32 music_command = 7;
+  optional .SA.SEAIScreenSetting screen_setting = 8;
+}
+message SEAIScreenSetting {
+  optional uint32 brightness_level = 1;
+  optional bool normally_on_switch = 2;
+  optional uint32 on_screen_duration = 3;
+  optional bool double_click_the_highlighted_screen = 4;
+}
+message SEAIClockInfo {
+  enum SEAIClockLabel {
+    AI_ALARM_CLOCK = 0;
+    AI_GET_UP = 1;
+    AI_MEETING = 2;
+    AI_APPOINTMENT = 3;
+    AI_DINNER_PARTY = 4;
+  }
+  message SEAIData {
+    required .SA.SESettingTime time = 1;
+    optional uint32 week_days = 2;
+    required bool enable = 3;
+    required string Clock_name = 4;
+    optional .SA.SEAIClockInfo.SEAIClockLabel clock_label = 5;
+  }
+  message SEList {
+    repeated .SA.SEAIClockInfo list = 1;
+    optional uint32 support_max_clocks = 2;
+  }
+  required uint32 id = 1;
+  optional .SA.SEAIClockInfo.SEAIData data = 2;
+}

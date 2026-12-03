@@ -1,0 +1,90 @@
+syntax = "proto2";
+package SA;
+import "sa_Common.proto";
+
+enum SETemperatureUnit {
+  NO_UNIT = 0;
+  WEATHER_CENTIGRADE = 1;
+  WEATHER_FAHRENHEIT = 2;
+}
+message SAweather {
+  enum WeatherID {
+    LATEST_WEATHER = 0;
+    DAILY_FORECAST = 1;
+    HOURLY_FORECAST = 2;
+    WEAR_REQUEST = 3;
+    SET_PRESSURE = 4;
+    GET_CITY_KEYS = 5;
+    UPDATE_CITY_KEYS = 6;
+    ADD_CITY_KEY = 7;
+    REMOVE_CITY_KEYS = 8;
+    GET_CONFIG = 9;
+    SET_CONFIG = 10;
+  }
+  oneof payload {
+    .SA.SAWeatherLatest latest = 1;
+    .SA.SAWeatherForecast forecast = 2;
+    float pressure = 3;
+    .SA.SACityKey.List city_key_list = 4;
+    .SA.SACityKey city_key = 5;
+    .SA.SAWeatherConfig weather_config = 6;
+  }
+}
+message SACityKey {
+  message List {
+    repeated .SA.SACityKey list = 1;
+  }
+  required string location_key = 1;
+  optional string city_name = 2;
+}
+message SAWeatherId {
+  required string pub_time = 1;
+  required string city_name = 2;
+  required string location_name = 3;
+  optional string location_key = 4;
+  optional bool is_current_location = 5;
+}
+message SAWeatherLatest {
+  required .SA.SAWeatherId id = 1;
+  required uint32 weather = 2;
+  required .SA.SEKeyValue temperature = 3;
+  required .SA.SEKeyValue humidity = 4;
+  required .SA.SEKeyValue wind_info = 5;
+  required .SA.SEKeyValue uvindex = 6;
+  required .SA.SEKeyValue aqi = 7;
+  required .SA.SAAlerts.List alerts_list = 8;
+  optional float pressure = 9;
+}
+message SAWeatherForecast {
+  message Data {
+    message List {
+      repeated .SA.SAWeatherForecast.Data list = 1;
+    }
+    required .SA.SEKeyValue aqi = 1;
+    optional .SA.SERangeValue weather = 2;
+    optional .SA.SERangeValue temperature = 3;
+    optional string temperature_unit = 4;
+    optional .SA.SASunRiseSet sun_rise_set = 5;
+    optional .SA.SEKeyValue wind_info = 6;
+  }
+  required .SA.SAWeatherId id = 1;
+  required .SA.SAWeatherForecast.Data.List data_list = 2;
+}
+message SAAlerts {
+  message List {
+    repeated .SA.SAAlerts list = 1;
+  }
+  optional string id = 5;
+  required string type = 1;
+  required string level = 2;
+  optional string title = 3;
+  optional string detail = 4;
+}
+message SASunRiseSet {
+  required string sun_rise = 1;
+  required string sun_set = 2;
+}
+message SAWeatherConfig {
+  optional .SA.SETemperatureUnit temperature_unit = 1;
+  optional .SA.SEOptionalSwitcher alert = 2;
+}

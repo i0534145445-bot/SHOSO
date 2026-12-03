@@ -1,0 +1,70 @@
+syntax = "proto2";
+package SA;
+import "sa_Common.proto";
+import "sa_BindAccount.proto";
+import "sa_Device.proto";
+import "sa_Fitness.proto";
+import "sa_wear_gnss.proto";
+import "sa_MicroFunction.proto";
+import "sa_SettingMenu.proto";
+import "sa_Music.proto";
+import "sa_Notification.proto";
+import "sa_Sporting.proto";
+import "sa_SystemTime.proto";
+import "sa_UserSettings.proto";
+import "sa_Factory.proto";
+import "sa_Alexa.proto";
+import "sa_wear_watch_face.proto";
+import "sa_wear_weather.proto";
+import "sa_Children.proto";
+import "sa_AIFunction.proto";
+import "sa_TVRemote.proto";
+
+message SEWear {
+  enum Type {
+    OTHER = 0;
+    ACCOUNT = 1;
+    DEVICE = 2;
+    SYSTEM_TIME = 3;
+    USER_SETTINGS = 4;
+    SPORTING = 5;
+    FITNESS = 6;
+    GNSS = 7;
+    MICRO_FUNCTION = 8;
+    NOTIFICATION = 9;
+    MUSIC = 10;
+    SETTING_MENU = 11;
+    FACTORY = 12;
+    ALEAX = 13;
+    NEW_WATCH_FACE = 14;
+    NEW_WEATHER = 15;
+    CHILDREN = 16;
+    AIFUNCTION = 17;
+    TVREMOTE = 18;
+  }
+  required .SA.SEWear.Type type = 1;
+  required uint32 id = 2;
+  oneof payload {
+    uint32 change_mtu = 3;
+    .SA.SEBindAccount bind_account = 4;
+    .SA.SEDevice device = 5;
+    .SA.SESystemTime system_time = 6;
+    .SA.SEUserSettings user_settings = 7;
+    .SA.SESporting sporting = 8;
+    .SA.SEFitness fitness = 9;
+    .SA.SEGnss gnss = 10;
+    .SA.SEMicroFunction micro_function = 11;
+    .SA.SENotification notification = 12;
+    .SA.SEMusic music = 13;
+    .SA.SESettingMenu setting_menu = 14;
+    .SA.SEFactory factory = 15;
+    .SA.SEAleax aleax = 16;
+    .SA.SAWatchFace new_WatchFace = 17;
+    .SA.SAweather new_Weather = 18;
+    .SA.SEChildren children = 19;
+    .SA.SEAIFunction ai_function = 20;
+    .SA.SETVRemote tv_remote = 21;
+    .SA.SEBLEConnectParameterConfig ble_connect_parmeter_config = 99;
+    .SA.SEErrorCode error_code = 100;
+  }
+}

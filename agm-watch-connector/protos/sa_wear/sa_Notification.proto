@@ -1,0 +1,253 @@
+syntax = "proto2";
+package SA;
+import "sa_Common.proto";
+
+enum SENotification_NotificationID {
+  SET_IOS_NOTIFICATION_LIST = 0;
+  GET_IOS_NOTIFICATION_LIST = 1;
+  SEND_SYSTEM_NOTIFICATION = 2;
+  SEND_APP_NOTIFICATION = 3;
+  SEND_CALL_STATE = 4;
+  GET_QUICK_REPLY_LIST = 5;
+  SET_QUICK_REPLY_LIST = 6;
+  SEND_QUICK_REPLY_MESSAGE = 7;
+  GET_CONTACTS_LIST = 8;
+  SET_CONTACTS_LIST = 9;
+  GET_COLLECTION_CONTACTS_LIST = 10;
+  SET_COLLECTION_CONTACTS_LIST = 11;
+  GET_SOS_CONTACTS = 12;
+  SET_SOS_CONTACTS = 13;
+  GET_CONTACTS_CY_2_LIST = 14;
+  SET_CONTACTS_CY_2_LIST = 15;
+  REQUEST_GET_SOS_CONTACTS = 16;
+  REQUEST_SOS_CONTACTS_MESSAGE_SEND = 17;
+  GET_CONTACTS_AVATAR_DATA = 18;
+  SET_CONTACTS_AVATAR_DATA = 19;
+  GET_DONT_HAVE_AVATAR_LIST = 20;
+  GET_GLOD_FRIEND_CONTACTS = 21;
+  SET_GLOD_FRIEND_CONTACTS = 22;
+  REQUEST_GLOD_FRIEND_EMOJI = 23;
+  SEND_GLOD_FRIEND_EMOJI = 24;
+  SEND_GLOD_FRIEND_EMOJI_REQUEST = 25;
+  SEND_CONTACT_INFO = 32;
+  QUERY_CONTACT_INFO = 33;
+  DEVICE_SEND_APP_OPEN_NOTIFY = 34;
+  APP_CONTROL_DEVICE_REMOVE_NOTIFY = 35;
+  GET_WHATSAPP_QUICK_REPLY_LIST = 36;
+  SET_WHATSAPP_QUICK_REPLY_LIST = 37;
+  SEND_WHATSAPP_QUICK_REPLY_MESSAGE = 38;
+  SEND_SUPER_NOTIFICATION = 39;
+  REQUEST_SOS_CONTACTS = 40;
+}
+enum SECallState {
+  ANSWER_PHONE = 0;
+  HANG_PHONE = 1;
+  MUTE = 2;
+}
+enum SEIOSAppTag {
+  APP_MAIN = 0;
+  APP_CALL = 1;
+  APP_MISS_CALL = 2;
+  APP_SMS = 3;
+  APP_QQ = 4;
+  APP_WECHAT = 5;
+  APP_SKYPE = 6;
+  APP_WHATSAPP = 7;
+  APP_FACEBOOK = 8;
+  APP_MESSENGER = 9;
+  APP_LINKEDLN = 16;
+  APP_TWITTER = 17;
+  APP_VIBER = 18;
+  APP_LINE = 19;
+  APP_GMAIL = 20;
+  APP_OUTLOOK = 21;
+  APP_INSTAGRAM = 22;
+  APP_SNAPCHAT = 23;
+  APP_MAIL = 24;
+  APP_CALENDAR = 25;
+  APP_ZALO = 32;
+  APP_TELEGRAM = 33;
+  APP_KAKAOTALK = 34;
+  APP_VK = 35;
+  APP_OK = 36;
+  APP_ICQ = 37;
+  APP_YOUTUBE = 39;
+  APP_PINTEREST = 40;
+  APP_HANGOUT = 41;
+  APP_PHONRPE = 48;
+  APP_GOOGLE_PLAY = 49;
+  APP_PAYTM = 50;
+  APP_NAUKRI = 51;
+  APP_INSHOT = 52;
+  APP_GOOGLE_NEWS = 53;
+  APP_OLA = 54;
+  APP_UBER = 55;
+  APP_FLIPKART = 56;
+  APP_AMAZON = 57;
+  APP_WHATSAPP_BUSINESS = 64;
+  APP_NOISEFIT = 65;
+  APP_GOOGLE_CLASSROOM = 66;
+  APP_TIKTOK = 67;
+  APP_TEXTNOW = 68;
+  APP_DISCORD = 69;
+  APP_AIRTEL_THANKS = 70;
+  APP_TVS_CONNECT = 71;
+  APP_KITE = 72;
+  APP_GROWW = 73;
+  APP_GOOGLE_CHAT = 80;
+  APP_BIGBASKET = 81;
+  APP_BOOKMYSHOW = 82;
+  APP_ZOMATO_DISTRICT = 83;
+  APP_NETFLIX = 84;
+  APP_JIOHOTSTAR = 85;
+  APP_SPOTIFY = 86;
+  APP_JIOSAAVN = 87;
+  APP_MEESHO = 88;
+  APP_CRED = 89;
+  APP_MAKEMYTRIP = 96;
+  APP_MICROSOFT_TEAMS = 97;
+  APP_OUTLOOK_CALENDAR = 98;
+  APP_IOS_CALENDAR = 99;
+  APP_OTHER = 255;
+}
+message SENotification {
+  oneof payload {
+    .SA.SESystemNotification system_notification = 1;
+    .SA.SEAppNotification app_notification = 2;
+    .SA.SEIOSNotification.SEList ios_notification_list = 3;
+    .SA.SECallState call_state = 4;
+    .SA.SEQuickReply.SEList quick_reply_list = 5;
+    .SA.SEQuickReplyMessage quick_reply_message = 6;
+    .SA.SEContacts.SEList contacts_list = 7;
+    .SA.SEContacts.SEList collection_contacts_list = 8;
+    .SA.SESOSContacts sos_contacts = 9;
+    .SA.SEContactsCY_2 contacts_cy_2 = 10;
+    .SA.SEContactsAvatarData contact_avatar_data = 11;
+    .SA.SEContactsAvatar.SEList contacts_avatar_list = 12;
+    .SA.SEGlodFriendContacts.SEList glod_friend_contacts = 13;
+    .SA.SEGlodFriendEmoji glod_friend_emoji = 14;
+    .SA.SEContactInfo contact_info = 15;
+    string number = 16;
+    string open_in_phone_key = 17;
+    .SA.SEAppRemoveNotif remove_notif = 18;
+    .SA.SEAppSuperNotification app_super_notification = 19;
+  }
+}
+message SESystemNotification {
+  enum SEType {
+    CALL = 0;
+    MISS_CALL = 1;
+    MESSAGE = 2;
+  }
+  required .SA.SESystemNotification.SEType type = 1;
+  required string phone_number = 2;
+  required string contacts_info = 3;
+  optional string message_text = 4;
+  optional string app_name = 5;
+  optional string key = 6;
+  optional bool support_open = 7;
+}
+message SEAppNotification {
+  required string app_name = 1;
+  required string page_name = 2;
+  required string title = 3;
+  required string text = 4;
+  required string ticker_text = 5;
+  optional string key = 6;
+  optional bool support_open = 7;
+}
+message SEIOSNotification {
+  message SEList {
+    repeated .SA.SEIOSNotification list = 1;
+  }
+  required bool enable_switch = 1;
+  required .SA.SEIOSAppTag app_type = 2;
+}
+message SEQuickReplyMessage {
+  required string phone_number = 1;
+  required string text = 2;
+}
+message SEQuickReply {
+  message SEList {
+    repeated .SA.SEQuickReply list = 1;
+  }
+  required string text = 1;
+}
+message SEContacts {
+  message SEList {
+    repeated .SA.SEContacts list = 1;
+  }
+  optional string contacts_name = 1;
+  optional string contacts_number = 2;
+  optional uint32 contacts_sequence = 3;
+}
+message SESOSContacts {
+  required bool sos_contacts_switch = 1;
+  required .SA.SEContacts.SEList sos_contacts_list = 2;
+  optional uint32 max_sos_contacts_all_count = 3;
+}
+message SEContactsCY_2 {
+  required uint32 contacts_all_count = 1;
+  required .SA.SEContacts.SEList contacts_list = 2;
+  optional uint32 max_contacts_all_count = 3;
+}
+message SEContactsAvatar {
+  message SEList {
+    repeated .SA.SEContactsAvatar list = 1;
+  }
+  optional string contacts_name = 1;
+  optional string contacts_number = 2;
+  optional uint32 contacts_sequence = 3;
+  optional string contacts_avatar_name = 4;
+  optional bool contacts_avatar_exist = 5;
+}
+message SEContactsAvatarData {
+  required uint32 avatar_hight = 1;
+  required uint32 avatar_width = 2;
+  required uint32 avatar_rule = 3;
+  required uint32 max_avatar_count = 4;
+  required .SA.SEContactsAvatar.SEList contacts_avatar_list = 5;
+}
+message SEGlodFriendContacts {
+  message SEList {
+    repeated .SA.SEGlodFriendContacts list = 1;
+  }
+  required string call_contacts_name = 1;
+  optional uint32 call_contacts_id = 2;
+}
+message SEGlodFriendEmoji {
+  required string call_contacts_name = 1;
+  required uint32 emoji = 2;
+  required uint32 color = 3;
+  required .SA.SETime time = 4;
+  optional uint32 FriendEmojiState = 5;
+  optional uint32 call_contacts_id = 6;
+}
+message SEContactInfo {
+  message List {
+    repeated .SA.SEContactInfo list = 1;
+    optional uint32 support_max_number = 4;
+    optional uint32 current_segment = 2;
+    optional uint32 total_segment = 3;
+  }
+  required string name = 1;
+  required string number = 2;
+}
+message SEAppRemoveNotif {
+  message SEList {
+    repeated string list = 1;
+  }
+  required .SA.SEAppRemoveNotif.SEList open_in_phone_key_list = 1;
+}
+message SENotificationString {
+  message SEList {
+    repeated string list = 1;
+  }
+  required .SA.SENotificationString.SEList notification_string = 1;
+}
+message SEAppSuperNotification {
+  required uint32 notification_type = 1;
+  required string app_name = 2;
+  required string page_name = 3;
+  required .SA.SENotificationString.SEList notification_string_list = 4;
+}

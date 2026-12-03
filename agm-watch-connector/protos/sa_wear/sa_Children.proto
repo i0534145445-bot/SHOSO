@@ -1,0 +1,95 @@
+syntax = "proto2";
+package SA;
+import "sa_Common.proto";
+
+enum SEChildren_ChildrenID {
+  GET_FLASH_CARD_THEME_ID = 0;
+  CHANGE_FLASH_CARD_THEME_ID = 1;
+  DEL_FLASH_CARD_THEME_ID = 2;
+  SET_CHALLENGE_INFO_ID = 3;
+  GET_CHALLENGE_INFO_ID = 4;
+  SET_EARNINGS_INFO_ID = 5;
+  GET_EARNINGS_INFO_ID = 6;
+  GET_CHANGE_POCKET_MONEY_ID = 7;
+  SEND_CHALLENGE_RESOULT_INFO_ID = 8;
+  SEND_FLASHCARD_SCHEDULE_ID = 9;
+  SET_EARNINGS_OBTAINED_ID = 10;
+  SET_MEDAL_Info_ID = 11;
+  GET_MEDAL_Info_ID = 12;
+}
+message SEChildren {
+  oneof payload {
+    .SA.SEFlashCardThemeInfo.ThemeInfoList flashcard_theme_list = 1;
+    .SA.SEFlashCardThemeInfo.ThemeIDList theme_id_list = 2;
+    .SA.SEChallengeInfo challenge_info = 3;
+    .SA.SEEarningsInfo earnings_info = 4;
+    .SA.SEEarningsInfo.univalenceList univalence_list = 5;
+    .SA.SEExchangeInfo exchange_info = 6;
+    .SA.SEChallengeResoult exchange_resoult = 7;
+    .SA.SEFlashCardThemeSchedule flashcard_schedule = 8;
+    .SA.SEMedalInfo.SEList medal_info = 9;
+  }
+}
+message SEFlashCardThemeInfo {
+  message ThemeInfoList {
+    repeated .SA.SEFlashCardThemeInfo list = 1;
+    required uint32 max_count = 2;
+  }
+  message ThemeIDList {
+    repeated .SA.SEFlashCardThemeInfo list = 1;
+  }
+  required uint32 subject_id = 1;
+  required uint32 type_id = 2;
+  required uint32 topic_id = 3;
+}
+message SEFlashCardThemeSchedule {
+  required .SA.SEFlashCardThemeInfo ID = 1;
+  required uint32 Schedule = 2;
+}
+message SEChallengeDetail {
+  message List {
+    repeated .SA.SEChallengeDetail list = 1;
+  }
+  message StringList {
+    repeated string list = 1;
+  }
+  required uint32 type_id = 1;
+  required .SA.SEChallengeDetail.StringList stringlist = 2;
+}
+message SEChallengeInfo {
+  required uint32 max_type = 1;
+  required uint32 max_string_len = 2;
+  required .SA.SEChallengeDetail.List list = 3;
+}
+message SEEarningsInfo {
+  message totalList {
+    repeated uint32 list = 1;
+  }
+  message univalenceList {
+    repeated uint32 list = 1;
+  }
+  required uint32 total_earnings = 1;
+  required uint32 Today_earnings = 2;
+  required .SA.SEEarningsInfo.totalList total_list = 3;
+}
+message SEExchangeInfo {
+  required .SA.SETime time = 1;
+  required uint32 total_earnings = 2;
+  required uint32 Exchange_earnings = 3;
+}
+message SEChallengeResoult {
+  required uint32 type_id = 1;
+  required .SA.SETime start_time = 2;
+  required .SA.SETime stop_time = 3;
+  optional uint32 step = 4;
+  optional uint32 dis = 5;
+  required uint32 continue_time = 6;
+  required bool resoult = 7;
+}
+message SEMedalInfo {
+  message SEList {
+    repeated .SA.SEMedalInfo list = 1;
+  }
+  required uint32 medal_id = 1;
+  required uint32 completed_progress = 2;
+}

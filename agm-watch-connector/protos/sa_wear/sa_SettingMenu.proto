@@ -1,0 +1,1085 @@
+syntax = "proto2";
+package SA;
+import "sa_Common.proto";
+import "sa_UserSettings.proto";
+
+enum SESettingmenu_SettingmenuID {
+  GET_WRIST_SCREEN = 0;
+  SET_WRIST_SCREEN = 1;
+  REQUEST_GET_WRIST_SCREEN = 2;
+  GET_EVENT_INFO_LIST = 3;
+  SET_EVENT_INFO_LIST = 4;
+  REQUEST_GET_EVENT_INFO_LIST = 5;
+  GET_HEART_RATE_MONITOR = 6;
+  SET_HEART_RATE_MONITOR = 7;
+  REQUEST_GET_HEART_RATE_MONITOR = 8;
+  GET_SEDENTARY_REMINDER = 9;
+  SET_SEDENTARY_REMINDER = 10;
+  REQUEST_GET_SEDENTARY_REMINDER = 11;
+  GET_CLOCK_LIST = 12;
+  SET_CLOCK_LIST = 13;
+  REQUEST_GET_CLOCK_LIST = 14;
+  GET_MEDICATION_REMINDER = 15;
+  SET_MEDICATION_REMINDER = 16;
+  REQUEST_GET_MEDICATION_REMINDER = 17;
+  GET_DRINK_WATER_REMINDER = 18;
+  SET_DRINK_WATER_REMINDER = 19;
+  REQUEST_GET_DRINK_WATER_REMINDER = 20;
+  GET_DO_NOT_DISTURB_MODE = 21;
+  SET_DO_NOT_DISTURB_MODE = 22;
+  REQUEST_GET_DO_NOT_DISTURB_MODE = 23;
+  GET_VIBRATION_INTENSITY = 24;
+  SET_VIBRATION_INTENSITY = 25;
+  REQUEST_GET_VIBRATION_INTENSITY = 26;
+  GET_POWER_SAVING = 27;
+  SET_POWER_SAVING = 28;
+  REQUEST_POWER_SAVING = 29;
+  GET_OVERLAY_SCREEN = 30;
+  SET_OVERLAY_SCREEN = 31;
+  REQUEST_OVERLAY_SCREEN = 32;
+  GET_INFORMATION_SCREEN_DISPLAY = 33;
+  SET_INFORMATION_SCREEN_DISPLAY = 34;
+  REQUEST_INFORMATION_SCREEN_DISPLAY = 35;
+  GET_PHYSIOLOGICAL_CYCLE = 36;
+  SET_PHYSIOLOGICAL_CYCLE = 37;
+  REQUEST_PHYSIOLOGICAL_CYCLE = 38;
+  GET_SCREEN_SETTING = 39;
+  SET_SCREEN_SETTING = 40;
+  REQUEST_SCREEN_SETTING = 41;
+  GET_SIMPLE_SETTING_SUMMARY = 42;
+  GET_RAPID_EYE_MOVEMENT_SETTING = 43;
+  SET_RAPID_EYE_MOVEMENT_SETTING = 44;
+  REQUEST_RAPID_EYE_MOVEMENT_SETTING = 45;
+  GET_AUTOMATIC_MOTION_RECOGNITION_SETTING = 46;
+  SET_AUTOMATIC_MOTION_RECOGNITION_SETTING = 47;
+  REQUEST_AUTOMATIC_MOTION_RECOGNITION_SETTING = 48;
+  SYNC_STOCK_INFO = 49;
+  SYNC_STOCK_INFO_LIST = 50;
+  DELETE_STOCK = 51;
+  SET_STOCK_LIST = 52;
+  GET_STOCK_LIST = 53;
+  WEAR_REQUEST = 54;
+  GET_HAVE_MEALS_REMINDER = 55;
+  SET_HAVE_MEALS_REMINDER = 56;
+  REQUEST_GET_HAVE_MEALS_REMINDER = 57;
+  GET_WASH_HAND_REMINDER = 58;
+  SET_WASH_HAND_REMINDER = 59;
+  REQUEST_GET_WASH_HAND_REMINDER = 60;
+  GET_CONTINUOUS_BODY_TEMPERATURE = 61;
+  SET_CONTINUOUS_BODY_TEMPERATURE = 62;
+  REQUEST_GET_CONTINUOUS_BODY_TEMPERATURE = 63;
+  GET_CLASSIC_BLUETOOTH_STATE = 64;
+  SET_CLASSIC_BLUETOOTH_STATE = 65;
+  REQUEST_GET_CLASSIC_BLUETOOTH_STATE = 66;
+  GET_SCHOOL_MODE = 67;
+  SET_SCHOOL_MODE = 68;
+  REQUEST_GET_SCHOOL_MODE = 69;
+  GET_SCHEDULE_REMINDER = 70;
+  SET_SCHEDULE_REMINDER = 71;
+  REQUEST_GET_SCHEDULE_REMINDER = 72;
+  GET_SLEEP_MODE = 73;
+  SET_SLEEP_MODE = 74;
+  REQUEST_GET_SLEEP_MODE = 75;
+  GET_PRESSURE_MODE = 76;
+  SET_PRESSURE_MODE = 77;
+  REQUEST_GET_PRESSURE_MODE = 78;
+  GET_NOTIFICATION_SETTINGS = 79;
+  SET_NOTIFICATION_SETTINGS = 80;
+  REQUEST_GET_NOTIFICATION_SETTINGS = 81;
+  GET_CONTINUOUS_BLOOD_OXYGEN_SETTINGS = 82;
+  SET_CONTINUOUS_BLOOD_OXYGEN_SETTINGS = 83;
+  REQUEST_GET_CONTINUOUS_BLOOD_OXYGEN_SETTINGS = 84;
+  GET_FIND_WEAR_SETTINGS = 85;
+  SET_FIND_WEAR_SETTINGS = 86;
+  REQUEST_GET_FIND_WEAR_SETTINGS = 87;
+  GET_EXAM_DATA_SETTINGS = 88;
+  SET_EXAM_DATA_SETTINGS = 89;
+  REQUEST_GET_EXAM_DATA_SETTINGS = 90;
+  GET_CALL_REMINDER_SETTINGS = 91;
+  SET_CALL_REMINDER_SETTINGS = 92;
+  REQUEST_GET_CALL_REMINDER_SETTINGS = 93;
+  GET_SLEEP_REMINDER_SETTINGS = 94;
+  SET_SLEEP_REMINDER_SETTINGS = 95;
+  REQUEST_GET_SLEEP_REMINDER_SETTINGS = 96;
+  GET_SOUND_LIST_SETTINGS = 97;
+  SET_SOUND_LIST_SETTINGS = 98;
+  REQUEST_GET_SOUND_LIST_SETTINGS = 99;
+  GET_CUSTOMIZE_SETTING = 100;
+  SET_CUSTOMIZE_SETTING = 101;
+  REQUEST_GET_CUSTOMIZE_SETTING = 102;
+  GET_VIBRATION_INTENSITY_TIME = 103;
+  SET_VIBRATION_INTENSITY_TIME = 104;
+  REQUEST_GET_VIBRATION_INTENSITY_TIME = 105;
+  GET_REAL_TIME_HEART_RATE_SETTINGS = 106;
+  SET_REAL_TIME_HEART_RATE_SETTINGS = 107;
+  REQUEST_GET_REAL_TIME_HEART_RATE_SETTINGS = 108;
+  REPORT_REAL_TIME_HEART_RATE_DATA = 109;
+  GET_BREATHING_LIGHT_SETTINGS = 110;
+  SET_BREATHING_LIGHT_SETTINGS = 111;
+  REQUEST_GET_BREATHING_LIGHT_SETTINGS = 112;
+  GET_QR_CODE_SETTINGS = 113;
+  SET_QR_CODE_SETTINGS = 114;
+  REQUEST_GET_QR_CODE_SETTINGS = 115;
+  GET_ESIM_EID_SETTINGS = 116;
+  SET_ESIM_BIGDATA_SETTINGS = 117;
+  GET_ESIM_COMMON_DATA_SETTINGS = 118;
+  SET_ESIM_COMMON_DATA_SETTINGS = 119;
+  DELETE_ESIM_SETTINGS = 120;
+  SEND_ESIM_HTTP_DATA = 121;
+  REQUEST_GET_EV_DATA_INFO = 128;
+  GET_EV_DATA_INFO = 129;
+  SET_EV_DATA_INFO = 130;
+  GET_EV_REMIND_STATUS = 131;
+  SET_EV_REMIND_STATUS = 132;
+  SET_RING_AIRPLANEMODE = 133;
+  APP_GET_BIGFILE_STATUS_INFO = 134;
+  APP_GET_LOG_FILE_HAVE_DATA_STATUS = 135;
+  APP_CONTROL_LOG_FILE_SEND_STATUS = 136;
+  DEVICE_CONTROL_LOG_FILE_SEND_STATUS = 137;
+  APP_GET_BIGFILE_FITNESS_ID_LIST = 138;
+  APP_DEL_BIGFILE_FITNESS_ID_LIST = 139;
+  DEVICE_REQUEST_APP_GET_LOG_FILE = 140;
+  APP_SET_DEVICE_COLLECT_LOG_DATA = 141;
+  DEVICE_RESPONSE_COLLECT_LOG_DATA = 142;
+  APP_GET_BIGFILE_FITNESS_TYPE_LIST = 143;
+  APP_GET_OFFLINE_MAP_DATA = 144;
+  APP_DEL_OFFLINE_MAP_DATA = 145;
+  DEVICE_SEND_BIGFILE_ACK = 146;
+  DEVICE_SEND_SCHEDULER_REMINDER_RESOULT = 147;
+  DEVICE_SEND_RECORD_CMD = 148;
+  APP_SEND_RECORD_CMD = 149;
+  SET_VAULT_DATA = 150;
+  GET_VAULT_LIST = 151;
+  GET_VAULT_DATA = 152;
+  DELETE_VAULT = 153;
+  UPDATE_VAULT = 154;
+  UPDATE_MORNING_POST = 155;
+  SET_MORNING_POST_MESSAGE = 156;
+  GET_FAVORITE_CONTACTS = 157;
+  SEND_FAVORITE_CONTACTS = 158;
+  DELETE_FAVORITE_CONTACTS = 159;
+  GET_WATCHES_FILE_LIST_INFO = 160;
+  SEND_PASSWORD = 161;
+  SET_PASSWORD = 162;
+  SEND_EVENT_REMIND_STATUS = 163;
+}
+enum SESensitivityMode {
+  SENSITIVITY_MODE_LOW = 0;
+  SENSITIVITY_MODE_MIDDLE = 1;
+  SENSITIVITY_MODE_HIGH = 2;
+}
+enum SETimingMode {
+  ALL_DAY_ON = 0;
+  TIMED_ON = 1;
+  ALL_DAY_OFF = 2;
+  SMART_ON = 3;
+}
+enum SEVibrationIntensityMode {
+  Level_1 = 0;
+  Level_2 = 1;
+  Level_3 = 2;
+}
+enum SEDialStyle {
+  POINTER = 0;
+  NUMBER = 1;
+}
+enum SEHabitType {
+  DRINK_WATER_TYPE = 0;
+  BRUSH_TEETH_TYPE = 1;
+  GET_UP_TYPE = 2;
+  MEDITATION_TYPE = 3;
+  STUDY_TYPE = 4;
+  WASH_HANDS = 5;
+  READING_TIME = 6;
+  TOILET_TIME = 7;
+  CUSTOM_TYPE = 255;
+}
+enum SEReminderType {
+  SLEEP_TIME_TYPE = 0;
+  GAME_TIME_TYPE = 1;
+  BREAKFAST_TIME_TYPE = 2;
+  LUNCH_TIME_TYPE = 3;
+  SNACKS_TIME_TYPE = 4;
+  DINNER_TIME_TYPE = 5;
+  HOMEWORK_TIME_TYPE = 6;
+  CUSTOM_TIME_TYPE = 255;
+}
+enum SECustomizeSsttingType {
+  CALL_FUNCATION = 0;
+  COMPASS = 1;
+  PRESSURE = 2;
+  BREATHE = 3;
+  STOPWATCH = 4;
+  COUNTDOWN = 5;
+  ALARM_CLOCK = 6;
+  WORLD_CLOCK = 7;
+  FLASHLIGHT = 8;
+}
+enum SEEV_CarStatusType {
+  EV_CAR_NULL = 0;
+  EV_CAR_LOCKING = 1;
+  EV_CAR_UNLOCK = 2;
+  EV_CAR_CYCLING = 3;
+}
+enum SEEV_ChargeStatusType {
+  EV_CHARGE_NULL = 0;
+  EV_CHARGE_NO = 1;
+  EV_CHARGE_ING = 2;
+  EV_CHARGE_FULL = 3;
+}
+enum SEEV_VehicleRemindType {
+  EV_REMIND_NULL = 0;
+  EV_TPMS_REMIND = 1;
+  EV_TRALIER_STEAL_REMIND = 2;
+  EV_LOCATION_REMIND = 3;
+  EV_CRASH_FALL_REMIND = 4;
+  EV_LOW_POWER_REMIND = 5;
+  EV_FULL_POWER_REMIND = 6;
+}
+enum SEEV_DataConnectType {
+  EV_APP_CONNECT_NULL = 0;
+  EV_APP_CONNECT_ACQUIRE = 1;
+  EV_APP_CONNECT_SUCCEDD = 2;
+  EV_APP_CONNECT_OUT = 3;
+  EV_APP_CONNECT_FALL = 4;
+}
+enum SELog_File_TYPE_ID {
+  OTA = 4;
+  WATCHFACE = 5;
+  AGPS = 6;
+  FITNESS_SPORT_DATA = 7;
+  DIMENSION_LOG = 8;
+  DUMP_LOG = 9;
+  POINT_LOG = 10;
+  EXTENDED_FILE = 11;
+  CUSTOM = 12;
+  SENSOR_LOG = 13;
+  ALBUM_DIAL_BG = 14;
+  FITNESS_DAILY_DATA = 15;
+  PARENTS_INFO = 17;
+  FLASH_CARD = 18;
+  OFFLINE_MAP = 19;
+  RECORDING_FILES = 20;
+  AI_VOICE_FILES = 21;
+  FAVORITE_CONTACTS = 22;
+  DOUBLE_LOG = 24;
+  ELPO_GR3_1 = 25;
+  ELPO_GAL_3 = 26;
+  ELPO_BDS_3 = 27;
+  QUICK_REPLY_VOICE_FILES = 28;
+  TV_APP = 29;
+}
+enum SERrealLogType {
+  REAL_LOG_WRIST = 1;
+  REAL_LOG_STEP = 2;
+  REAL_LOG_SLEEP = 3;
+  REAL_LOG_SCIENCE_SPORT = 4;
+  REAL_LOG_ACC = 5;
+  REAL_LOG_A_G = 6;
+  REAL_LOG_A_G_MAG = 7;
+  REAL_LOG_SPORT = 8;
+  REAL_LOG_SWIM = 9;
+  REAL_LOG_OUTDOORRUN = 10;
+  REAL_LOG_OUTDOORCYC = 11;
+  REAL_LOG_GPS = 12;
+  REAL_LOG_GPS2 = 13;
+  REAL_LOG_TP = 14;
+  REAL_LOG_PPG = 15;
+  REAL_LOG_OTHER = 16;
+  REAL_LOG_OTHER1 = 17;
+  REAL_LOG_OTHER2 = 18;
+  REAL_LOG_OTHER3 = 19;
+  REAL_LOG_OTHER4 = 20;
+  REAL_LOG_OTHER5 = 21;
+  REAL_LOG_OTHER6 = 22;
+  REAL_LOG_OTHER7 = 23;
+}
+message SESettingMenu {
+  oneof payload {
+    .SA.SEWristScreen wrist_screen = 1;
+    .SA.SEEventInfo.SEList event_info_list = 2;
+    .SA.SEHeartRateMonitor heart_rate_monitor = 3;
+    .SA.SESedentaryReminder sedentary_reminder = 4;
+    .SA.SEClockInfo.SEList clock_info_list = 5;
+    .SA.SEMedicationReminder medication_reminder = 6;
+    .SA.SEDrinkWaterReminder drink_water_reminder = 7;
+    .SA.SEDoNotDisturbMode do_not_disturb_mode = 8;
+    .SA.SEVibrationIntensityMode vibration_intensity_mode = 9;
+    .SA.SEPowerSaving power_saving = 10;
+    .SA.SEOverlayScreen overlay_screen = 11;
+    .SA.SEInformationScreenDisplay information_screen_display = 12;
+    .SA.SEPhysiologicalCycle physiological_cycle = 13;
+    .SA.SEScreenSetting screen_setting = 14;
+    .SA.SERapidEyeMovement Rapid_eye_movement = 15;
+    .SA.SEAutomaticMotionRecognition automatic_motion_recognition = 16;
+    .SA.SEStockInfo stock_info = 17;
+    .SA.SEStockInfo.List stock_info_list = 18;
+    string symbol = 19;
+    .SA.SEStockSymbol.List stock_symbol_list = 20;
+    .SA.SEHaveMealsReminder have_meals_reminder = 21;
+    .SA.SEWashHandReminder wash_hand_reminder = 22;
+    .SA.SEContinuousBodyTemperature continuous_body_temperature = 23;
+    .SA.SEClassicBluetoothState classic_bluetooth_state = 24;
+    .SA.SESchoolMode school_mode = 25;
+    .SA.SESchedulerReminder.List schedule_reminder_list = 26;
+    .SA.SESleepMode sleep_mode = 27;
+    .SA.SEPressureMode pressure_mode = 28;
+    .SA.SENotificationSettings notification_settings = 29;
+    .SA.SEContinuousBloodOxygenSetting continuous_blood_oxygen_setting = 30;
+    .SA.SEFindWearSettings find_wear_setting = 31;
+    .SA.SEExamData.SEList exam_data_list = 32;
+    .SA.SECallReminderSettings call_reminder_setting = 33;
+    .SA.SESleepReminder sleep_reminder_setting = 34;
+    .SA.SESoundItem.SEList sound_list = 35;
+    .SA.SECustomizeSetting customizesetting = 36;
+    uint32 vibration_intensity_time = 37;
+    .SA.SERealTimeHeartRateSettings real_time_heart_rate_settings = 38;
+    .SA.SERealTimeHeartRateData real_time_heart_rate_data = 39;
+    .SA.SEBreathingLightSettings breathing_light_settings = 40;
+    .SA.SEQRcodeSettings QRcode_settings = 41;
+    string esim_eid = 42;
+    .SA.SEESIMBigdata esim_bigdata_settings = 43;
+    .SA.SEESIMCommondata esim_common_data_settings = 44;
+    uint32 delete_esim_id = 45;
+    .SA.SEESIMHttpdata esim_http_data = 46;
+    .SA.SEEV_REMIND_STATUS_ST ev_remind_status_st = 47;
+    .SA.SEEV_DATA_INFO_ST ev_data_info_st = 48;
+    .SA.SEAirPlaneMode air_plane_mode = 49;
+    .SA.SEPrepareOta.Request prepare_ota_request = 50;
+    .SA.SEPrepareOta.Response prepare_ota_response = 51;
+    .SA.SEBigleFileGetDeviceInfo bigfile_get_device_info = 52;
+    .SA.SEBigleFileReturnDeviceInfo bigfile_return_device_info = 53;
+    .SA.SELogFileQueryDeviceLogInfo logfile_query_device_log_info = 54;
+    .SA.SELogFileReturnDeviceLogInfo logfile_return_device_log_info = 55;
+    .SA.SELogFileAppContorSendStatus logfile_app_control_send_status = 56;
+    .SA.SELogFileDeviceContorlSendStatus logfile_device_control_send_status = 57;
+    .SA.SEBigFileFitnessGetIdList bigfile_fitness_get_id_list = 58;
+    .SA.SEBigFileFitnessReturnIdList bigfile_fitness_return_id_list = 59;
+    .SA.SEBigFileFitnessControlDelIdList bigfile_fitness_del_id = 60;
+    .SA.SEBigFileDeviceRequestAppGetLogFile bigfile_device_request_app_get_log = 61;
+    .SA.SEAppControlCollectReallog app_set_device_collect_log = 62;
+    .SA.SEDeviceResponseReallog device_response_collect_log = 63;
+    .SA.SEBigFileFitnessGetIdList.Type get_fitness_type_list = 64;
+    .SA.SEBigFileFitnessResponseTypeList device_response_type_list = 65;
+    .SA.SESimpleSettingSummary Simple_setting_summary = 99;
+    .SA.SEOffline_Map_Info Offline_map_info = 100;
+    .SA.SEOffline_Map_delinfo Offline_map_del = 101;
+    .SA.BigfileResoultAck Bigfile_Resoult_Ack = 102;
+    .SA.SESchedulerReminderResoult Scheduler_Reminder_Resoult = 103;
+    .SA.SEVaultInfo Vault_Info = 104;
+    .SA.SEVaultIDList.SEList Vault_ID_List = 105;
+    .SA.SEVaultListInfo.SEList Vault_List_Info = 106;
+    .SA.SEMorningPostInfo Morning_Post_Info = 107;
+    .SA.SERecordCmd Record_CMD = 108;
+    .SA.SEFavoriteContacts.SEList Favorite_Contacts = 109;
+    .SA.SEGetWatchesFileList.SEList WatchesFile_List_Info = 110;
+    .SA.SEPasswordSync password_sync = 111;
+    .SA.SEEventRemindStatus event_remind_status = 112;
+  }
+}
+message SEWristScreen {
+  required .SA.SETimingMode timing_mode = 1;
+  optional .SA.SESettingTime start_time = 2;
+  optional .SA.SESettingTime end_time = 3;
+  optional .SA.SESensitivityMode sensitivity_mode = 4;
+}
+message SEEventInfo {
+  message SEList {
+    repeated .SA.SEEventInfo list = 1;
+    optional uint32 support_max_events = 2;
+  }
+  required string description = 1;
+  required .SA.SETime time = 2;
+  optional bool Event_is_finish = 3;
+}
+message SEHeartRateMonitor {
+  enum SEMode {
+    AUTO = 0;
+    OFF = 1;
+  }
+  enum SEContinuousHeartRateMode {
+    ALL_DAY_HEART_RATE = 0;
+    INTELLIGENT_HEART_RATE = 1;
+  }
+  required .SA.SEHeartRateMonitor.SEMode mode = 1;
+  required uint32 frequency = 2;
+  required bool warning = 3;
+  required uint32 warning_value = 4;
+  optional bool sport_warning = 5;
+  optional uint32 sport_warning_value = 6;
+  optional .SA.SEHeartRateMonitor.SEContinuousHeartRateMode continuous_heart_rate_mode = 7;
+  optional uint32 low_warning_value = 8;
+}
+message SEClockInfo {
+  enum SEClockLabel {
+    ALARM_CLOCK = 0;
+    GET_UP = 1;
+    MEETING = 2;
+    APPOINTMENT = 3;
+    DINNER_PARTY = 4;
+  }
+  message SEData {
+    required .SA.SESettingTime time = 1;
+    optional uint32 week_days = 2;
+    required bool enable = 3;
+    required string Clock_name = 4;
+    optional .SA.SEClockInfo.SEClockLabel clock_label = 5;
+  }
+  message SEList {
+    repeated .SA.SEClockInfo list = 1;
+    optional uint32 support_max_clocks = 2;
+  }
+  required uint32 id = 1;
+  required .SA.SEClockInfo.SEData data = 2;
+}
+message SESedentaryReminder {
+  required bool on = 1;
+  required .SA.SESettingTime start_time = 2;
+  required .SA.SESettingTime end_time = 3;
+  required uint32 frequency = 4;
+  required bool no_disturb_in_launch_break = 5;
+  optional .SA.SESettingTime no_disturb_in_launch_break_start_time = 6;
+  optional .SA.SESettingTime no_disturb_in_launch_break_end_time = 7;
+}
+message SEDrinkWaterReminder {
+  required bool on = 1;
+  required .SA.SESettingTime start_time = 2;
+  required .SA.SESettingTime end_time = 3;
+  required uint32 frequency = 4;
+  optional bool no_disturb_in_launch_break = 5;
+  optional .SA.SESettingTime no_disturb_in_launch_break_start_time = 6;
+  optional .SA.SESettingTime no_disturb_in_launch_break_end_time = 7;
+  optional uint32 drink_water = 8;
+}
+message SEMedicationReminder {
+  required bool on = 1;
+  required .SA.SESettingTime start_time = 2;
+  required .SA.SESettingTime end_time = 3;
+  required uint32 frequency = 4;
+}
+message SEHaveMealsReminder {
+  required bool on = 1;
+  required .SA.SESettingTime start_time = 2;
+  required .SA.SESettingTime end_time = 3;
+  required uint32 frequency = 4;
+}
+message SEWashHandReminder {
+  required bool on = 1;
+  required .SA.SESettingTime start_time = 2;
+  required .SA.SESettingTime end_time = 3;
+  required uint32 frequency = 4;
+  optional bool no_disturb_in_launch_break = 5;
+  optional .SA.SESettingTime no_disturb_in_launch_break_start_time = 6;
+  optional .SA.SESettingTime no_disturb_in_launch_break_end_time = 7;
+}
+message SEDoNotDisturbMode {
+  required bool do_not_disturb_switch = 1;
+  optional .SA.SESettingTime start_time = 2;
+  optional .SA.SESettingTime end_time = 3;
+  optional bool do_not_disturb_smart_switch = 4;
+  optional bool do_not_disturb_sport_switch = 5;
+}
+message SEPowerSaving {
+  required bool on = 1;
+}
+message SEOverlayScreen {
+  required bool on = 1;
+}
+message SERapidEyeMovement {
+  required bool on = 1;
+}
+message SEAutomaticMotionRecognition {
+  required bool sport_start_switch = 1;
+  required bool sport_stop_switch = 2;
+}
+message SEInformationScreenDisplay {
+  required .SA.SETimingMode timing_mode = 1;
+  required .SA.SESettingTime start_time = 2;
+  required .SA.SESettingTime end_time = 3;
+  required .SA.SEDialStyle dialStyle = 4;
+}
+message SEPhysiologicalCycle {
+  required bool remind_switch = 1;
+  required uint32 advance_day = 2;
+  required uint32 total_cycle_day = 3;
+  required uint32 physiological_cycle_day = 4;
+  required .SA.SETimeDate physiological_start_date = 5;
+  required bool preset = 6;
+  optional bool physiological_cycle_switch = 7;
+  optional uint32 ovula_period_advance_day = 8;
+  optional uint32 ovula_day_advance_day = 9;
+}
+message SEScreenSetting {
+  required uint32 brightness_level = 1;
+  required bool normally_on_switch = 2;
+  required uint32 on_screen_duration = 3;
+  required bool double_click_the_highlighted_screen = 4;
+}
+message SESimpleSettingSummary {
+  optional .SA.SEVibrationIntensityMode vibration_intensity_mode = 1;
+  optional .SA.SEPowerSaving power_saving = 2;
+  optional .SA.SEOverlayScreen overlay_screen = 3;
+  optional .SA.SELanguageId select_language_id = 4;
+}
+message SEStockInfo {
+  message List {
+    repeated .SA.SEStockInfo list = 1;
+  }
+  required string symbol = 1;
+  optional string market = 2;
+  optional string name = 3;
+  required float latest_price = 4;
+  required float pre_close = 5;
+  required uint32 halted = 6;
+  required uint32 timestamp = 7;
+  required uint32 delay_mintue = 8;
+}
+message SEStockSymbol {
+  message List {
+    repeated .SA.SEStockSymbol list = 1;
+  }
+  required string symbol = 1;
+  required bool is_widget = 2;
+  required uint32 order = 3;
+}
+message SEContinuousBodyTemperature {
+  enum SEMode {
+    AUTO = 0;
+    OFF = 1;
+  }
+  required .SA.SEContinuousBodyTemperature.SEMode mode = 1;
+  required uint32 frequency = 2;
+  optional .SA.SESettingTime start_time = 3;
+  optional .SA.SESettingTime end_time = 4;
+}
+message SEClassicBluetoothState {
+  required bool classic_bluetooth_switch = 1;
+  optional bool classic_bluetooth_disconnected_remind = 2;
+}
+message SESchoolMode {
+  optional bool school_mode_switch = 1;
+  optional .SA.SESettingTime start_time = 2;
+  optional .SA.SESettingTime end_time = 3;
+  optional uint32 reminder_advance_time = 4;
+  optional bool school_mode_aod_switch = 5;
+  optional uint32 school_mode_week_days = 6;
+  optional bool school_mode_allow_watch_exit = 7;
+}
+message SESchedulerReminder {
+  enum SESchedulerType {
+    ALERT = 0;
+    HABIT = 1;
+    REMINDER = 2;
+  }
+  message List {
+    repeated .SA.SESchedulerReminder list = 1;
+    optional uint32 support_max_schduler_alert = 2;
+    optional uint32 support_max_schduler_habit = 3;
+    optional uint32 support_max_schduler_reminder = 4;
+    optional uint32 support_max_habit_time_set = 5;
+  }
+  required .SA.SESchedulerReminder.SESchedulerType schedule_reminder_type = 1;
+  oneof payload {
+    .SA.SEAlert alert = 2;
+    .SA.SEHabit habit = 3;
+    .SA.SEReminder reminder = 4;
+  }
+  optional uint32 id = 5;
+}
+message SESchedulerReminderResoult {
+  required .SA.SESchedulerReminder.SESchedulerType schedule_reminder_type = 1;
+  required .SA.SESchedulerDataList.SEList data_ist = 2;
+}
+message SESchedulerDataList {
+  message SEList {
+    repeated .SA.SESchedulerDataList list = 1;
+  }
+  required uint32 id = 1;
+  required bool resoult = 2;
+}
+message SEAlert {
+  required string alert_name = 1;
+  required .SA.SESettingTime alert_time = 2;
+  required uint32 alert_repeat = 3;
+  required string notify_text = 4;
+}
+message SEHabitTimeSet {
+  message List {
+    repeated .SA.SEHabitTimeSet list = 1;
+  }
+  required .SA.SESettingTime time = 1;
+}
+message SEHabit {
+  required string habit_name = 1;
+  required uint32 alert_repeat = 2;
+  required .SA.SEHabitTimeSet.List habit_time_set_list = 3;
+  optional uint32 habit_type = 4;
+}
+message SEReminder {
+  required string reminder_name = 1;
+  required .SA.SESettingTime start_time = 2;
+  required .SA.SESettingTime end_time = 3;
+  required uint32 reminder_repeat = 4;
+  required uint32 reminder_notify_me_in_advance = 5;
+  optional uint32 reminder_type = 6;
+}
+message SESleepMode {
+  required bool sleep_mode_switch = 1;
+  required .SA.SESettingTime start_time = 2;
+  required .SA.SESettingTime end_time = 3;
+  optional bool Rapid_eye_movement = 4;
+  optional bool do_not_disturb_smart_switch = 5;
+  optional bool minimize_screen_brightness = 6;
+}
+message SEPressureMode {
+  required bool pressure_mode = 1;
+  required bool relaxation_reminder = 2;
+}
+message SENotificationSettings {
+  required bool notice_not_light_up = 1;
+  optional uint32 phone_remind_vibration_mode = 2;
+  optional uint32 phone_remind_ring_mode = 3;
+  optional bool notification_delay_reminder_switch = 4;
+  optional bool Notify_only_phone_is_locked = 5;
+  optional bool Notify_only_when_worn = 6;
+}
+message SEContinuousBloodOxygenSetting {
+  enum SEMode {
+    AUTO = 0;
+    OFF = 1;
+  }
+  required .SA.SEContinuousBloodOxygenSetting.SEMode mode = 1;
+  required uint32 frequency = 2;
+  optional .SA.SESettingTime start_time = 3;
+  optional .SA.SESettingTime end_time = 4;
+}
+message SEFindWearSettings {
+  required uint32 find_wear_remind_vibration_mode = 1;
+  required uint32 find_wear_remind_ring_mode = 2;
+}
+message SEExamData {
+  message SEData {
+    required string exam_name = 1;
+    required .SA.SETime exam_time = 2;
+    required uint32 exam_duration = 3;
+    required uint32 exam_duration_of_nudges = 4;
+    optional bool exam_status = 5;
+  }
+  message SEList {
+    repeated .SA.SEExamData list = 1;
+    optional uint32 support_max_exam = 2;
+  }
+  required .SA.SEExamData.SEData data = 1;
+}
+message SECallReminderSettings {
+  required uint32 mode = 1;
+  required uint32 volume = 2;
+}
+message SESleepReminder {
+  required bool on = 1;
+  required .SA.SESettingTime time = 2;
+}
+message SESoundItem {
+  message SEList {
+    repeated .SA.SESoundItem list = 1;
+  }
+  required string id = 1;
+  required uint32 sound_type = 2;
+}
+message SECustomizeSetting {
+  required uint32 customize_left_click_settings = 1;
+}
+message SERealTimeHeartRateSettings {
+  required bool real_time_heart_rate_settings_switch = 1;
+  required uint32 real_time_heart_rate_settings_frequency = 2;
+  required uint32 real_time_heart_rate_settings_automatic_shutdown_time = 3;
+}
+message SERealTimeHeartRateData {
+  required uint32 real_time_heart_rate_data_timestamp = 1;
+  required uint32 real_time_heart_rate_data_value = 2;
+}
+message SEBreathingLightSettingsData {
+  message SEList {
+    repeated .SA.SEBreathingLightSettingsData list = 1;
+  }
+  required uint32 breathing_light_type = 1;
+  required bool breathing_light_switch = 2;
+  required uint32 breathing_light_color = 3;
+}
+message SEBreathingLightSettings {
+  required bool breathing_light_main_switch = 1;
+  required bool breathing_light_lightting_switch = 2;
+  required uint32 breathing_light_lightting_color = 3;
+  required .SA.SEBreathingLightSettingsData.SEList breathing_light_setting_data = 4;
+}
+message SEQRcodeSettingsData {
+  message SEList {
+    repeated .SA.SEQRcodeSettingsData list = 1;
+  }
+  required string QRcode_data = 1;
+}
+message SEQRcodeSettings {
+  required uint32 max_QRcode_setting_data = 1;
+  required uint32 QRcode_setting_data_len = 2;
+  required .SA.SEQRcodeSettingsData.SEList QRcode_setting_data = 3;
+}
+message SEESIMBigdata {
+  optional string esim_activation_code_data = 1;
+  optional string esim_http_data = 2;
+  optional uint32 esim_http_code = 3;
+}
+message SEESIMProfile {
+  message SEList {
+    repeated .SA.SEESIMProfile list = 1;
+  }
+  required string esim_profile_name = 1;
+  required string esim_profile_phone = 2;
+  required string esim_profile_operator = 3;
+  required bool esim_profile_enable_state = 4;
+  required string esim_profile_iccid = 5;
+}
+message SEESIMCommondata {
+  required uint32 esim_id = 1;
+  required string esim_name = 2;
+  required bool esim_switch = 3;
+  required bool esim_communication_switch = 4;
+  required bool esim_mobile_data_switch = 5;
+  required bool esim_data_roaming_switch = 6;
+  required bool esim_network_selection_switch = 7;
+  required uint32 esim_network_selection_index = 8;
+  required uint32 esim_profile_max = 9;
+  optional .SA.SEESIMProfile.SEList esim_profile_list = 10;
+}
+message SEESIMHttpdata {
+  optional string esim_http_url = 1;
+  optional string esim_http_data = 2;
+}
+message SEEV_CHARGE_STATUS_ST {
+  required .SA.SEEV_ChargeStatusType charge_status = 1;
+  required uint32 current_charge = 2;
+  required uint32 full_charing_time = 3;
+}
+message SEEV_TIRE_GAUGE_ST {
+  required uint32 front_wheel = 1;
+  required uint32 rear_wheel = 2;
+}
+message SEEV_DISPLAY_ST {
+  required uint32 total_distance = 1;
+  required double total_carbon_emission = 2;
+  required uint32 current_day_total_distance = 3;
+  required double current_day_avg_speed = 4;
+  required uint32 current_day_total_drinving_time = 5;
+}
+message SEEV_REMAINING_MILE_ST {
+  required uint32 str_mode = 1;
+  required uint32 pwr_mode = 2;
+  required uint32 eco_mode = 3;
+}
+message SEEV_APPLICATION_DATA_ST {
+  required .SA.SETime pub_time = 1;
+  required .SA.SEEV_CarStatusType car_status = 2;
+  required .SA.SEEV_CHARGE_STATUS_ST charge_status = 3;
+  required .SA.SEEV_REMAINING_MILE_ST remaining_mileage = 4;
+  required .SA.SEEV_TIRE_GAUGE_ST tire_gauge = 5;
+  required .SA.SEEV_DISPLAY_ST display = 6;
+}
+message SEEV_REMIND_STATUS_ST {
+  required .SA.SEEV_VehicleRemindType vehicle_remind = 1;
+}
+message SEEV_DATA_INFO_ST {
+  required .SA.SEEV_DataConnectType data_connect = 1;
+  optional .SA.SEEV_APPLICATION_DATA_ST application_data = 2;
+}
+message SEAirPlaneMode {
+  required uint32 mode = 1;
+}
+message SEPrepareOta {
+  enum Type {
+    ALL = 0;
+    ROM = 1;
+    RES = 2;
+    SILENT = 15;
+  }
+  message Request {
+    required bool force = 1;
+    required .SA.SEPrepareOta.Type type = 2;
+    required string firmware_version = 3;
+    optional string file_md5 = 4;
+    optional string change_log = 5;
+  }
+  message Response {
+    required .SA.SEPrepareStatus prepare_status = 1;
+    optional uint32 min_battery = 3;
+    optional uint32 expected_slice_length = 2;
+  }
+}
+message SEBigleFileGetDeviceInfo {
+  required .SA.SELog_File_TYPE_ID type = 1;
+  required string file_md5 = 2;
+  required uint32 file_size = 3;
+  required uint32 device_id = 4;
+  optional string firmware_version = 5;
+}
+message SEBigleFileReturnDeviceInfo {
+  enum TYPE_ID {
+    READY = 1;
+    ERROR = 2;
+    DEVICE_ID_ERROR = 3;
+    OVER_SPACE = 4;
+    DUPLICATED = 5;
+    LOW_STORAGE = 6;
+    LOW_BATTERY = 7;
+    DOWNGRADE = 8;
+    LOW_STORAGE_TO_ASK_DELETE = 9;
+    PATRIARCH_INFO_ID_ERROR = 10;
+    FLASH_CARD_COUNT_ERROR = 11;
+  }
+  enum Device_Ability_Type {
+    HIGH = 0;
+    LOW = 1;
+    MIDDLE = 2;
+  }
+  required .SA.SEBigleFileReturnDeviceInfo.TYPE_ID status = 1;
+  required uint32 file_idx = 2;
+  required uint32 expected_slice_length = 3;
+  required uint32 device_id = 4;
+  optional string firmware_version = 5;
+  optional .SA.SEBigleFileReturnDeviceInfo.Device_Ability_Type device_ability = 6;
+}
+message SELogFileQueryDeviceLogInfo {
+  required .SA.SELog_File_TYPE_ID type = 1;
+  optional string file_name = 2;
+}
+message SELogFileReturnDeviceLogInfo {
+  enum TYPE_ID {
+    HAVE_LOG = 1;
+    NO_LOG = 2;
+  }
+  required .SA.SELogFileReturnDeviceLogInfo.TYPE_ID status = 1;
+  required .SA.SELog_File_TYPE_ID type = 2;
+  required string file_name = 3;
+  required uint32 file_size = 4;
+  required string firmware_version = 5;
+  required string hardware_info = 6;
+  required uint32 battery = 7;
+  required uint32 hight = 8;
+  required uint32 weight = 9;
+  required uint32 age = 10;
+  required .SA.SESex sex = 11;
+}
+message SELogFileAppContorSendStatus {
+  enum TYPE_ID {
+    START = 1;
+    END = 2;
+  }
+  required .SA.SELog_File_TYPE_ID type = 1;
+  required .SA.SELogFileAppContorSendStatus.TYPE_ID status = 2;
+  required uint32 file_size = 3;
+  optional .SA.SEBigFile_Fitness_TypeId.SEList Fitness_list = 4;
+  optional bytes sport_ids = 5;
+  optional string file_name = 6;
+}
+message SELogFileDeviceContorlSendStatus {
+  enum TYPE_ID {
+    SUCCESS = 1;
+    FAIL = 2;
+  }
+  required .SA.SELog_File_TYPE_ID type = 1;
+  required .SA.SELogFileDeviceContorlSendStatus.TYPE_ID status = 2;
+  required uint32 file_size = 3;
+}
+message SEBigFileFitnessGetIdList {
+  enum Type {
+    FITNESS_SPORT_TYPE = 7;
+    FITNESS_DAILY_TYPE = 15;
+  }
+  required .SA.SEBigFileFitnessGetIdList.Type type = 1;
+  optional .SA.SEBigFile_Fitness_TypeId.SEFitnessFunctionType daily_data_type = 2;
+  optional .SA.SEBigFileFitnessResponseTypeList.SESportType sport_data_type = 3;
+}
+message SEBigFile_Fitness_TypeId {
+  enum SEFitnessFunctionType {
+    DAILY_DATA = 0;
+    SLEEP_DATA = 1;
+    CONTINUOUS_HEART_RATE_DATA = 2;
+    OFFLINE_HEART_RATE_DATA = 3;
+    CONTINUOUS_BLOOD_OXYGEN_DATA = 4;
+    OFFLINE_BLOOD_OXYGEN_DATA = 5;
+    CONTINUOUS_PRESSURE_DATA = 6;
+    OFFLINE_PRESSURE_DATA = 7;
+    CONTINUOUS_TEMPERATURE_DATA = 8;
+    OFFLINE_TEMPERATURE_DATA = 9;
+    OFFLINE_ECG_DATA = 10;
+    EFFECTIVE_STANDING_DATA = 11;
+    ACTIVITY_DURATION_DATA = 12;
+    EXAMINATION_RECORD_DATA = 13;
+    ALG_ACTIVITY_INDICATORS_DATA = 14;
+    ALG_SLEEP_RESULT_DATA = 15;
+    ALG_Sleep_Nap_Data = 16;
+    ALG_HEALTH_SCOREDATA_DATA = 17;
+    ALG_SEDENTARY_DATA = 18;
+    ALG_RESPIRATORYRATE_DATA = 19;
+    ALG_AUTOSPORT_DATA = 20;
+    ALG_BODYBATTERY_DATA = 21;
+    ALG_STRESSDETECTION_DATA = 22;
+    RING_BATTERY_DATA = 23;
+    DRINK_WATER_DATA = 24;
+  }
+  message SEList {
+    repeated .SA.SEBigFile_Fitness_TypeId list = 1;
+  }
+  required .SA.SETime time = 1;
+  required uint32 fitness_function_type = 2;
+  required uint32 fitness_data_len = 3;
+  required uint32 data_struct_ver = 4;
+  optional uint32 crc = 5;
+}
+message SEBigFileFitnessSportIdList {
+  message SELen_List {
+    repeated uint32 list = 1;
+  }
+  required bytes sport_ids = 1;
+  required .SA.SEBigFileFitnessSportIdList.SELen_List len_list = 2;
+}
+message SEBigFileFitnessReturnIdList {
+  optional .SA.SEBigFile_Fitness_TypeId.SEList fitness_type_id_list = 1;
+  optional .SA.SEBigFileFitnessSportIdList Sport_id_list = 2;
+}
+message SEBigFileFitnessControlDelIdList {
+  required .SA.SEBigFileFitnessGetIdList.Type type = 1;
+  optional .SA.SEBigFile_Fitness_TypeId.SEList fitness_type_id_list = 2;
+  optional .SA.SEBigFileFitnessSportIdList Sport_id_list = 3;
+}
+message SEBigFileDeviceRequestAppGetLogFile {
+  required .SA.SELog_File_TYPE_ID type = 1;
+}
+message SEAppControlCollectReallog {
+  required .SA.SERrealLogType type = 1;
+  required .SA.SELogFileAppContorSendStatus.TYPE_ID status = 2;
+}
+message SEDeviceResponseReallog {
+  required .SA.SERrealLogType log_type = 1;
+  required .SA.SEBigleFileReturnDeviceInfo.TYPE_ID status = 2;
+  required string file_name = 3;
+  required uint32 data_len = 4;
+}
+message SEBigFileFitnessResponseTypeList {
+  enum SESportType {
+    Sport1 = 1;
+    Sport2 = 2;
+    Sport3 = 3;
+    Sport4 = 4;
+    Sport5 = 5;
+    Sport6 = 6;
+    Sport7 = 7;
+  }
+  message sport_data {
+    required .SA.SEBigFileFitnessResponseTypeList.SESportType sport_data_type = 1;
+    required uint32 id_count = 2;
+    required uint32 data_len = 3;
+  }
+  message daily_data {
+    required .SA.SEBigFile_Fitness_TypeId.SEFitnessFunctionType daily_data_type = 1;
+    required uint32 id_count = 2;
+    required uint32 data_len = 3;
+  }
+  message SEDailyDataList {
+    repeated .SA.SEBigFileFitnessResponseTypeList.daily_data list = 1;
+  }
+  message SESportDataList {
+    repeated .SA.SEBigFileFitnessResponseTypeList.sport_data list = 1;
+  }
+  required .SA.SEBigFileFitnessGetIdList.Type type = 1;
+  optional .SA.SEBigFileFitnessResponseTypeList.SEDailyDataList Daily_Data_list = 2;
+  optional .SA.SEBigFileFitnessResponseTypeList.SESportDataList Sport_Data_list = 3;
+}
+message MapDataList {
+  message SEList {
+    repeated .SA.MapDataList list = 1;
+  }
+  required string map_name = 1;
+  required uint32 map_size = 2;
+}
+message SEOffline_Map_Info {
+  required string UUID = 1;
+  required string equipment_number = 2;
+  required uint32 space = 3;
+  required uint32 size = 4;
+  required uint32 map_count = 5;
+  required .SA.MapDataList.SEList map_list = 6;
+}
+message SEOffline_Map_delinfo {
+  required .SA.MapDataList map_info_list = 1;
+}
+message BigfileResoultAck {
+  required .SA.SELog_File_TYPE_ID type = 1;
+  required uint32 statue = 2;
+  required .SA.SEBigleFileReturnDeviceInfo.TYPE_ID error_type = 3;
+}
+message SERecordCmd {
+  required uint32 cmd = 1;
+  optional string record_name = 2;
+}
+message SEVaultString {
+  message SEList {
+    repeated .SA.SEVaultString list = 1;
+  }
+  required string vaultString = 1;
+}
+message SEVaultIDList {
+  message SEList {
+    repeated .SA.SEVaultIDList vault_id_list = 1;
+  }
+  required string vault_id = 1;
+}
+message SEVaultListInfo {
+  message SEList {
+    repeated .SA.SEVaultListInfo vault_list = 1;
+  }
+  required string card_id = 1;
+  required uint32 sort = 2;
+  required uint32 app_num = 3;
+  optional .SA.SEVaultString.SEList vault_string_list = 4;
+}
+message SEVaultInfo {
+  required string card_id = 1;
+  required uint32 sort = 2;
+  required uint32 app_num = 3;
+  optional uint32 always_on = 4;
+  optional uint32 delete_days = 5;
+  optional string password = 6;
+  required .SA.SEVaultString.SEList vault_string_list = 7;
+}
+message SEMorningPostInfo {
+  required string morning_post_title = 1;
+  required string morning_post_content = 2;
+}
+message SEFavoriteContacts {
+  message SEList {
+    repeated .SA.SEFavoriteContacts list = 1;
+    optional uint32 support_max_number = 2;
+  }
+  required string name = 1;
+  required string phone_number = 2;
+  required string image_MD5 = 3;
+}
+message SEGetWatchesFileList {
+  message SEList {
+    repeated .SA.SEGetWatchesFileList list = 1;
+  }
+  required string file_name = 1;
+  required uint32 file_size = 2;
+}
+message SEPasswordSync {
+  required string password = 1;
+}
+message SEEventRemindStatus {
+  enum SEStatus {
+    FINISH = 0;
+    LATER = 1;
+    IGNORE = 2;
+  }
+  required string description = 1;
+  required .SA.SETime time = 2;
+  required .SA.SEEventRemindStatus.SEStatus status = 3;
+}
