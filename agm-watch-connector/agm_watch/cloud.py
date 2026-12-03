@@ -211,7 +211,19 @@ def firmware_with_account(device_type: str, version: str, email: str, password: 
 
 # firmwarePlatform is numeric on the server (text values -> "system exception").
 # The real value comes from infowear/product/list (needs login); without it we try a small range.
-PLATFORM_GUESSES = [""] + [str(i) for i in range(0, 11)]
+PLATFORM_GUESSES = ["8"]  # real value from logged-in product/info (Legion Pro 50073)
+
+
+def VERSION_PROBES(version: str) -> List[str]:
+    """The server only answers when versionBefore < published version, so probe older versions too."""
+    out = [version, "0", "1.0.0", "1.0", "1", "0.0.0", "0.0.1", "V1.0.0", "v1.0.0"]
+    out += [f"1.0.{i}" for i in range(1, 60)]
+    out += ["1.1.0", "2.0.0"]
+    seen = []
+    for v in out:
+        if v not in seen:
+            seen.append(v)
+    return seen
 
 
 def find_firmware(device_type: str, version: str, log=print) -> Dict[str, Any]:
@@ -245,7 +257,7 @@ def find_firmware(device_type: str, version: str, log=print) -> Dict[str, Any]:
         cands = [platform] if platform else []
         cands += [c for c in PLATFORM_GUESSES if c not in cands]
         for plat in cands:
-            for vb in (version, "0"):
+            for vb in VERSION_PROBES(version):
                 try:
                     r = check_firmware(base, device_type, vb, plat)
                 except Exception as e:
