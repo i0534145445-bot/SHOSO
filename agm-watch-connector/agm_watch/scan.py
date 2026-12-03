@@ -2,7 +2,7 @@
 
 Layout reverse-engineered from com.zhapp.ble.bean.ScanDeviceBean.parsingRecord:
   b[6..7]  device type (LE)          "50000" + len==8  -> watch is in DFU mode
-  b[8..10] firmware version  v{b10}.{b9}.{b8}
+  b[8..10] firmware version  Apricot: v{b8}.{b9}.{b10}   Berry: v{b10}.{b9}.{b8}
   b[11]    flags  (bit7 = isBind, bit6 = 0 -> userMode, bit5 = hasBindingFunction,
                    bit1 = isDfu?, bit0 = protocol: 0 = Apricot (BLE), 1 = Berry (SPP))
   b[12]    flags2 (bit7 = dualConnection, bit6 = newPhoneMode, bit5 = Berry-Ring)
@@ -64,8 +64,6 @@ def parse_service_data(name: str, address: str, data: bytes | None, rssi=None) -
         adv.dfu_mode = True
         adv.protocol = "Apricot"
         return adv
-    if len(b) >= 11:
-        adv.firmware = f"v{b[10]}.{b[9]}.{b[8]}"
     if len(b) > 11:
         f = _bits(b[11])
         adv.is_bind = f[0] == 1
@@ -76,6 +74,11 @@ def parse_service_data(name: str, address: str, data: bytes | None, rssi=None) -
         adv.extra["headset_broadcast"] = f[5] == 1
         adv.extra["flag6"] = f[6] == 1
         adv.protocol = "Apricot" if f[7] == 0 else "Berry"
+    if len(b) >= 11:
+        if adv.protocol == "Apricot":
+            adv.firmware = f"v{b[8]}.{b[9]}.{b[10]}"
+        else:
+            adv.firmware = f"v{b[10]}.{b[9]}.{b[8]}"
     if len(b) > 12:
         f2 = _bits(b[12])
         adv.extra["dual_connection"] = f2[0] == 1

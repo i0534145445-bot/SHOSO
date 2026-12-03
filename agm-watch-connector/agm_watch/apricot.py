@@ -105,6 +105,12 @@ def wear(fid: int, **payload) -> bytes:
     return proto.serialize(m)
 
 
+def build_mtu_request() -> bytes:
+    """id 0 + SEBLEConnectParameterConfig{phone_type=ANDROID} (ControlBleTools.nativeMethodGetMtu)."""
+    cfg = proto.msg("SEBLEConnectParameterConfig")(phone_type=0)
+    return wear(MTU_REQUEST_CHANGE, ble_connect_parmeter_config=cfg)
+
+
 def build_bind_status() -> bytes:
     return wear(INQUIRY_BINDING_STATUS)
 
@@ -179,6 +185,14 @@ class ApricotLink:
                     await self.client.start_notify(u, lambda _c, d, u=u: self.log(f"[{u[4:8]}] {bytes(d).hex()}"))
                 except Exception:
                     pass
+        # id 0: ask the watch which MTU it wants (the app does this right after connecting)
+        try:
+            r = await self.request(build_mtu_request(), MTU_REQUEST_CHANGE, timeout=4)
+            if r.HasField("change_mtu") and 23 <= r.change_mtu <= 512:
+                self.write_len = max(20, min(self.write_len, r.change_mtu - 3))
+                self.log(f"watch change_mtu={r.change_mtu} -> chunk={self.write_len}")
+        except asyncio.TimeoutError:
+            self.log("no MTU reply (continuing)")
 
     def _make_cb(self, n: int):
         def cb(_char, data: bytearray):

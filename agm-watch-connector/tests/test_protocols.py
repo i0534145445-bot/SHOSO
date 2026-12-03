@@ -20,10 +20,11 @@ class ScanTests(unittest.TestCase):
         a = scan.parse_service_data("AGMWatchLegionPro_X", "AA", base + bytes([0b10000000, 0]))
         self.assertEqual(a.protocol, "Apricot")
         self.assertTrue(a.is_bind)
-        self.assertEqual(a.firmware, "v1.2.3")
+        self.assertEqual(a.firmware, "v3.2.1")  # Apricot: b8.b9.b10
         self.assertEqual(a.device_type, "12345")
         b = scan.parse_service_data("x", "AA", base + bytes([0b00000001, 0]))
         self.assertEqual(b.protocol, "Berry")
+        self.assertEqual(b.firmware, "v1.2.3")  # Berry: b10.b9.b8
         self.assertFalse(b.is_bind)
         r = scan.parse_service_data("x", "AA", base + bytes([1, 0b00100000]))
         self.assertEqual(r.protocol, "Berry-Ring")
@@ -67,6 +68,14 @@ class ApricotTests(unittest.TestCase):
         m = proto.parse_partial(proto.ApricotWear, apricot.build_bind_result("123"))
         self.assertEqual((m.id, m.bind_account.bind_result.user_id), (18, "123"))
         self.assertEqual(apricot.build_bind_status(), b"\x08\x10")
+        m = proto.parse_partial(proto.ApricotWear, apricot.build_mtu_request())
+        self.assertEqual(m.id, 0)
+        self.assertTrue(m.HasField("ble_connect_parmeter_config"))
+
+    def test_bit_order_matches_BinstrToIntArray(self):
+        # BleUtils.BinstrToIntArray(0x01) -> [0,0,0,0,0,0,0,1]  (index 0 = MSB)
+        self.assertEqual(scan._bits(0x01), [0, 0, 0, 0, 0, 0, 0, 1])
+        self.assertEqual(scan._bits(0x80), [1, 0, 0, 0, 0, 0, 0, 0])
 
 
 class BerryFrameTests(unittest.TestCase):
