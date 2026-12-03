@@ -66,7 +66,7 @@ def wrap(params: Optional[Dict[str, Any]]) -> bytes:
 # ---------------------------------------------------------------- http
 def post(base: str, path: str, params: Optional[Dict[str, Any]] = None,
          token: str = "", timeout: float = 30) -> Dict[str, Any]:
-    req = urllib.request.Request(base + path, data=wrap(params) or b"{}", method="POST")
+    req = urllib.request.Request(base + path, data=wrap(params), method="POST")
     req.add_header("content-type", "application/json")
     req.add_header("cache-control", "no-cache")
     req.add_header("User-Agent", USER_AGENT)
@@ -95,9 +95,15 @@ def post(base: str, path: str, params: Optional[Dict[str, Any]] = None,
     return out
 
 
+LAST_PRODUCT_RAW: Dict[str, Any] = {}
+
+
 def product_list(base: str, token: str = "") -> List[Dict[str, Any]]:
     r = post(base, "infowear/product/list", None, token)
+    LAST_PRODUCT_RAW.clear(); LAST_PRODUCT_RAW.update(r if isinstance(r, dict) else {"_": r})
     d = r.get("data") or {}
+    if isinstance(d, list):
+        return d
     return d.get("dataList", []) if isinstance(d, dict) else []
 
 
@@ -134,6 +140,7 @@ def find_firmware(device_type: str, version: str, log=print) -> Dict[str, Any]:
             plist = product_list(base)
             mine = [p for p in plist if str(p.get("deviceType")) == str(device_type)]
             s["products_total"] = len(plist)
+            s["product_raw"] = json.dumps(LAST_PRODUCT_RAW, ensure_ascii=False)[:1500]
             s["product"] = mine[0] if mine else None
             platform = (mine[0].get("firmwarePlatform") or "") if mine else ""
             log(f"[{base}] products={len(plist)} match={bool(mine)} platform={platform!r}")
