@@ -36,3 +36,22 @@ firmwarePlatform from product/list. It is unlikely to differ, because the "0" (l
 
 **Final:** AGM has no firmware newer than 1.0.44 published for the Legion Pro, not even for logged-in users.
 There is nothing official to flash. When AGM publishes one, rerun the workflow and the file is downloaded automatically.
+
+## Update 2: the 1.0.44 file itself was obtained, analysed and rebuilt
+- With the real platform (8), the server returns the 1.0.44 package for watches **older** than 1.0.44
+  (versionBefore 1.0.31 / 1.0.34 / 1.0.38 / 1.0.39 / 1.0.40, both servers, `mustUpdate 1`). Asking with 1.0.44 → "no data",
+  so **1.0.44 is the latest version**.
+- All 10 links serve the **same file**:
+  - size **6,291,624** bytes
+  - sha256 `0ea632cc4ad659684dc74a08cdd5b12d6c05954aa73e40d03c49596a23d7c682`
+  - md5 `f703fc447357ebd5ff5c97d4828d76ce`
+  - e.g. https://watch-agm-springboot.oss-cn-beijing.aliyuncs.com/upload/ota/20251229/55ca64fe9e2e4b128df01890f5176df3.bin
+    and https://file-en.wearheart.cn/upload/ota/20260107/6108060a28004012a7d15f5e3dde5ef2.bin
+- Format (decoded): header 0xA8 bytes
+  - magic `AFEFCDAF`, u16 0x2C, u16 1, u32 3 (type), u32 payload length 0x600000, u32 0,
+    u32 checksum = **~CRC32(payload)** (0x547D84F4), zero padding
+  - payload = Cortex-M33 image (SP 0x20055038, reset 0x1002686D, build "Dec 22 2025", strings "AGM Watch Legion Pro", "SF32LB551")
+  - followed by a **256-byte signature block** (high entropy after zero padding, typical RSA-2048)
+- `tools/fw_rebuild.py` unpacks it to image.bin + signature.bin, recomputes the checksum and repacks.
+  Result on the real file (CI): **byte-identical** (same sha256).
+- Because of the signature block, a *modified* image cannot be made valid. Only the original (or this identical rebuild) is safe to flash.
