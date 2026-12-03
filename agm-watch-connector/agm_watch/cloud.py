@@ -130,6 +130,12 @@ def download(url: str, path: str, timeout: float = 120) -> Dict[str, Any]:
     }
 
 
+PLATFORM_GUESSES = ["", "SIFLI", "sifli", "Sifli", "SiFli", "SIFI", "sifi", "SF32LB52X", "SF32LB52x",
+                    "SF32LB523", "SF32LB52", "SF32", "BES", "bes", "JL", "jl", "JIELI", "ACTIONS", "ATS",
+                    "RTK", "REALTEK", "NORDIC", "BK", "Berry", "berry", "BERRY", "Apricot",
+                    "0", "1", "2", "3", "4", "5", "6", "7", "8"]
+
+
 def find_firmware(device_type: str, version: str, log=print) -> Dict[str, Any]:
     """Query every server the app knows; returns a report dict."""
     report: Dict[str, Any] = {"deviceType": device_type, "versionBefore": version, "servers": {}}
@@ -148,7 +154,33 @@ def find_firmware(device_type: str, version: str, log=print) -> Dict[str, Any]:
             platform = ""
             s["product_error"] = repr(e)
             log(f"[{base}] product list failed: {e!r}")
-        for vb in (version, "0"):
+        for extra_path, extra in (("infowear/product/info", {"deviceType": str(device_type)}),
+                                  ("infowear/product/versionInfo", {"deviceType": str(device_type)})):
+            try:
+                r = post(base, extra_path, extra)
+                s[extra_path] = json.dumps(r, ensure_ascii=False)[:800]
+                d = r.get("data") if isinstance(r, dict) else None
+                if isinstance(d, dict) and d.get("firmwarePlatform") and not platform:
+                    platform = d["firmwarePlatform"]
+            except Exception as e:
+                s[extra_path] = repr(e)
+        cands = [platform] if platform else []
+        cands += [c for c in PLATFORM_GUESSES if c not in cands]
+        for plat in cands:
+            for vb in (version, "0"):
+                try:
+                    r = check_firmware(base, device_type, vb, plat)
+                except Exception as e:
+                    s[f"check_{plat}_{vb}"] = repr(e)
+                    continue
+                code = r.get("code") if isinstance(r, dict) else None
+                if code != "0012":
+                    s[f"check_{plat}_{vb}"] = r
+                d = r.get("data") if isinstance(r, dict) else None
+                if isinstance(d, dict) and d.get("versionUrl") and not report.get("found"):
+                    report["found"] = {"server": base, "platformUsed": plat, **d}
+        s["platforms_tried"] = len(cands)
+        for vb in ():
             try:
                 r = check_firmware(base, device_type, vb, platform)
                 s[f"check_{vb}"] = r
