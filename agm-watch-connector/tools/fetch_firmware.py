@@ -35,6 +35,26 @@ def main():
             rep["download"] = cloud.download(url, os.path.join(out, name))
         except Exception as e:
             rep["download_error"] = repr(e)
+    files = []
+    seen = {}
+    for item in rep.get("all_found", []):
+        url = item["versionUrl"]
+        srv = "cn" if "agmgd" in item["server"] else "eu"
+        name = f"{srv}_{item.get('id')}_{item.get('versionBefore')}_to_{item.get('versionAfter')}.bin"
+        ent = {k: item.get(k) for k in ("server", "id", "versionBefore", "versionAfter", "remark",
+                                        "mustUpdate", "resType", "whiteList", "versionUrl")}
+        try:
+            info = cloud.download(url, os.path.join(out, name))
+            info["head_hex"] = info["head_hex"][:128]
+            info["same_as"] = seen.get(info["sha256"])
+            seen.setdefault(info["sha256"], name)
+            ent.update(info)
+        except Exception as e:
+            ent["error"] = repr(e)
+        files.append(ent)
+    rep["files"] = files
+    for i, ent in enumerate(files):
+        gh_notice(f"fw-file-{i}", json.dumps(ent, ensure_ascii=False))
     with open(os.path.join(out, "report.json"), "w", encoding="utf-8") as f:
         json.dump(rep, f, ensure_ascii=False, indent=2)
     # compact summary visible through the check-run annotations API
@@ -42,6 +62,7 @@ def main():
     for base, s in rep["servers"].items():
         summ[base] = {k: (v if k != "product" else (v or {}).get("firmwarePlatform"))
                       for k, v in s.items()}
+    summ = {"found": bool(found), "n_files": len(files)}
     txt = json.dumps(summ, ensure_ascii=False)
     if email:  # public repo: never echo the account name (secrets are masked anyway)
         txt = txt.replace(email, "<email>")

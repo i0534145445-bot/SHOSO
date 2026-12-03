@@ -269,7 +269,9 @@ def find_firmware(device_type: str, version: str, log=print) -> Dict[str, Any]:
                 if code not in ("0012", None) or (res not in (-2, 1)):
                     s[f"check_{plat}_{vb}"] = r
                 d = r.get("data") if isinstance(r, dict) else None
-                if isinstance(d, dict) and d.get("versionUrl") and not report.get("found"):
-                    report["found"] = {"server": base, "platformUsed": plat, **d}
+                if isinstance(d, dict) and d.get("versionUrl"):
+                    report.setdefault("all_found", []).append({"server": base, "probe": vb, **d})
+                    if not report.get("found"):
+                        report["found"] = {"server": base, "platformUsed": plat, **d}
         s["platforms_tried"] = len(cands)
     return report
