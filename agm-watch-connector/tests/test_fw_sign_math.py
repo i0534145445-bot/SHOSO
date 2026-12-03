@@ -44,13 +44,30 @@ def _gen_prime(bits):
             return x
 
 
+def _rsa_keypair():
+    p, q = _gen_prime(256), _gen_prime(256)
+    n = p * q
+    e = 65537
+    d = pow(e, -1, (p - 1) * (q - 1))
+    return n, e, d
+
+
+def _package(image, sig):
+    payload = image + sig
+    chk = zlib.crc32(payload) ^ 0xFFFFFFFF
+    hdr = MAGIC + struct.pack("<HHIIII", 0x2C, 1, 3, len(payload), 0, chk) \
+        + b"\x00" * (0xA8 - 0x18)
+    assert len(hdr) == 0xA8
+    with tempfile.TemporaryDirectory() as t:
+        path = os.path.join(t, "pkg.bin")
+        with open(path, "wb") as fh:
+            fh.write(hdr + payload)
+        yield path
+
+
 class FwSignMathTest(unittest.TestCase):
     def test_detects_synthetic_pkcs1v15_signature(self):
-        """Build a small but complete package whose signature the tool must verify."""
-        p, q = _gen_prime(256), _gen_prime(256)
-        n = p * q
-        e = 65537
-        d = pow(e, -1, (p - 1) * (q - 1))
+        n, e, d = _rsa_keypair()
         sig_len = (n.bit_length() + 7) // 8
         image = os.urandom(3000) + n.to_bytes(sig_len, "big")
         di = (bytes.fromhex("3031300d060960864801650304020105000420")
@@ -61,21 +78,32 @@ class FwSignMathTest(unittest.TestCase):
         m = int.from_bytes(em, "big")
         self.assertLess(m, n)
         sig = pow(m, d, n).to_bytes(sig_len, "big")
-        payload = image + sig
-        chk = zlib.crc32(payload) ^ 0xFFFFFFFF
-        hdr = MAGIC + struct.pack("<HHIIII", 0x2C, 1, 3, len(payload), 0, chk) \
-            + b"\x00" * (0xA8 - 0x18)
-        self.assertEqual(len(hdr), 0xA8)
-        with tempfile.TemporaryDirectory() as t:
-            path = os.path.join(t, "pkg.bin")
-            with open(path, "wb") as fh:
-                fh.write(hdr + payload)
-            rep = fsm.analyze(path, sig_len=sig_len, max_tries=5000)
+        for path in _package(image, sig):
+            rep = fsm.analyze(path, sig_len=sig_len, max_pow=5000)
         self.assertTrue(rep.get("hits"), rep)
         hit = rep["hits"][0]
         self.assertEqual(hit["e"], 65537)
         self.assertIn("sha256(image)", hit["digest"])
         self.assertTrue(rep["header"]["checksum_is_inv_crc32_payload"])
+
+    def test_detects_synthetic_pss_signature(self):
+        n, e, d = _rsa_keypair()
+        sig_len = (n.bit_length() + 7) // 8
+        image = os.urandom(2048)
+        mhash = hashlib.sha256(image).digest()
+        hlen = len(mhash)
+        dblen = sig_len - hlen - 1
+        salt = os.urandom(hlen)
+        h = hashlib.sha256(b"\x00" * 8 + mhash + salt).digest()
+        db = b"\x00" * (dblen - hlen - 1) + b"\x01" + salt
+        em = bytes(a ^ b for a, b in zip(db, fsm.mgf1(h, dblen, "sha256"))) + h + b"\xbc"
+        self.assertEqual(len(em), sig_len)
+        sig = pow(int.from_bytes(em, "big"), d, n).to_bytes(sig_len, "big")
+        for path in _package(image, sig):
+            rep = fsm.analyze(path, sig_len=sig_len, max_pow=5000)
+        self.assertTrue(rep.get("hits"), rep)
+        self.assertEqual(rep["hits"][0]["scheme"], "RSA-PSS")
+        self.assertIn("sha256(image)", rep["hits"][0]["digest"])
 
     def test_pkcs_check_known_vector(self):
         h = hashlib.sha256(b"x").digest()
@@ -85,6 +113,8 @@ class FwSignMathTest(unittest.TestCase):
         got = fsm.pkcs_check(em + b"\x00" * (256 - len(em)), flat)
         self.assertEqual(got["digest"], "sha256(image)")
         self.assertIsNone(fsm.pkcs_check(b"\x02" * 256, flat))
+        # trailing 0xbc alone must NOT be accepted as a hit
+        self.assertIsNone(fsm.pss_verify(b"\x02" * 255 + b"\xbc", flat))
 
 
 if __name__ == "__main__":

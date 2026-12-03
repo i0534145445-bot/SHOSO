@@ -7,13 +7,14 @@ high-entropy block. This tool only *checks* hypotheses about it:
 * is the block a perfect power (textbook RSA with a tiny exponent)?
 * can a public modulus found inside the file (near the signature, DER/PEM
   encoded, or a raw aligned window) verify it as PKCS#1 v1.5 (with or
-  without DigestInfo), textbook RSA, or a PSS-shaped block?
+  without DigestInfo), textbook RSA, or RSA-PSS (full check, not a hint)?
 * both byte orders are tried, because embedded key arrays are sometimes
   stored little-endian.
 
-It never modifies the package and cannot create a signature: forging needs
-the private key, which is not part of the package. Exit code is always 0;
-the report is JSON on stdout, progress on stderr.
+Only structurally strong decodings count as a hit: a random block passing
+"last byte 0xbc" is NOT a PSS verification. It never modifies the package
+and cannot create a signature: forging needs the private key. Exit code is
+always 0; the report is JSON on stdout, progress on stderr.
 """
 import argparse
 import base64
@@ -34,16 +35,16 @@ DER256 = b"\x02\x82\x01\x00"              # INTEGER, 0x100 bytes
 DER_E = b"\x02\x03\x01\x00\x01"           # INTEGER, e = 65537
 PEM_RE = re.compile(rb"-----BEGIN ([A-Z0-9 ]*?)-----([A-Za-z0-9+/=\s]+?)-----END \1-----")
 ALGS = ("md5", "sha1", "sha256", "sha384", "sha512")
+LOG2 = {v: math.log2(v) for v in range(1, 257)}
 
 
 def entropy(b: bytes) -> float:
     if not b:
         return 0.0
-    counts = [0] * 256
-    for x in b:
-        counts[x] += 1
+    from collections import Counter
+    counts = Counter(b)
     n = len(b)
-    return -sum((v / n) * math.log2(v / n) for v in counts if v)
+    return -sum((v / n) * (LOG2[v] - math.log2(n)) for v in counts.values())
 
 
 def iroot(n: int, e: int) -> int:
@@ -71,8 +72,17 @@ def region_digests(image: bytes, hdr: bytes):
     return out
 
 
+def mgf1(seed: bytes, length: int, alg: str) -> bytes:
+    out = bytearray()
+    c = 0
+    while len(out) < length:
+        out += hashlib.new(alg, seed + c.to_bytes(4, "big")).digest()
+        c += 1
+    return bytes(out[:length])
+
+
 def pkcs_check(rb: bytes, flat):
-    """Describe rb if it decodes as a signature encoding over a known digest."""
+    """Describe rb if it decodes as PKCS#1 v1.5 (or textbook RSA) over a known digest."""
     if len(rb) >= 18 and rb[0] == 0x00 and rb[1] == 0x01:
         try:
             sep = rb.index(0x00, 2)
@@ -96,8 +106,32 @@ def pkcs_check(rb: bytes, flat):
             return {"scheme": "textbook RSA", "digest": f"{alg}({rn})", "align": "right"}
         if rb.startswith(h) and not any(rb[len(h):]):
             return {"scheme": "textbook RSA", "digest": f"{alg}({rn})", "align": "left"}
-    if rb and rb[-1] == 0xBC:
-        return {"scheme": "PSS-shaped (trailing 0xbc)", "digest": "unconfirmed"}
+    return None
+
+
+def pss_verify(rb: bytes, flat):
+    """Full RSA-PSS check (RFC 8017): trailing 0xbc alone proves nothing."""
+    if not rb or rb[-1] != 0xBC:
+        return None
+    emlen = len(rb)
+    for (alg, rn), mhash in flat.items():
+        hlen = len(mhash)
+        dblen = emlen - hlen - 1
+        if dblen < 1:
+            continue
+        h = rb[dblen:dblen + hlen]
+        masked = rb[:dblen]
+        for slen in (hlen, 0):
+            if dblen < slen + 1:
+                continue
+            db = bytes(a ^ b for a, b in zip(masked, mgf1(h, dblen, alg)))
+            ps_len = dblen - slen - 1
+            if any(db[:ps_len]) or db[ps_len] != 0x01:
+                continue
+            salt = db[ps_len + 1:]
+            h2 = hashlib.new(alg, b"\x00" * 8 + mhash + salt).digest()
+            if h2 == h:
+                return {"scheme": "RSA-PSS", "digest": f"{alg}({rn})", "saltLen": slen}
     return None
 
 
@@ -116,7 +150,7 @@ def collect_exponents(d: bytes):
     return ordered[:10]
 
 
-def analyze(path: str, sig_len: int = 256, max_tries: int = 200000,
+def analyze(path: str, sig_len: int = 256, max_pow: int = 6000000,
             min_entropy: float = 7.4) -> dict:
     d = open(path, "rb").read()
     rep = {"file": path, "size": len(d), "sig_len": sig_len}
@@ -143,43 +177,44 @@ def analyze(path: str, sig_len: int = 256, max_tries: int = 200000,
         e for e in (3, 5, 17)
         if iroot(s_be, e) ** e == s_be or iroot(s_le, e) ** e == s_le]
 
+    pem_kinds = [m.group(1).decode(errors="replace") for m in PEM_RE.finditer(d)]
+    rep["pem_matches"] = pem_kinds
     exponents = collect_exponents(d)
-    rep["exponents_tried"] = exponents
+    rep["exponents_tried_explicit"] = exponents
     min_bits = 8 * sig_len - 16
-    tries = 0
+    pow_count = 0
     hits = []
     capped = False
 
-    def attempt(s_int, n, tag, order):
-        nonlocal tries, capped
+    def attempt(s_int, n, tag, order, exps):
+        nonlocal pow_count, capped
         if n <= s_int or n.bit_length() < min_bits:
             return None
-        if tries >= max_tries:
-            capped = True
-            return None
-        tries += 1
         k = (n.bit_length() + 7) // 8
-        for e in exponents:
+        for e in exps:
+            if pow_count >= max_pow:
+                capped = True
+                return None
+            pow_count += 1
             rb = pow(s_int, e, n).to_bytes(k, "big")
-            c = pkcs_check(rb, flat)
+            c = pkcs_check(rb, flat) or pss_verify(rb, flat)
             if c:
                 return {"tag": tag, "order": order, "e": e, "n_hex": format(n, "x"), **c}
         return None
 
-    def try_window(tag, win):
-        combos = (("BE", "BE", int.from_bytes(win, "big"), s_be),
-                  ("LE", "LE", int.from_bytes(win, "little"), s_le),
-                  ("BE", "LE", int.from_bytes(win, "big"), s_le),
-                  ("LE", "BE", int.from_bytes(win, "little"), s_be))
-        for n_order, s_order, n, s in combos:
-            res = attempt(s, n, tag, f"S_{s_order}/n_{n_order}")
-            if res:
+    def try_window(tag, win, exps, mixed=True):
+        combos = [("BE/BE", int.from_bytes(win, "big"), s_be),
+                  ("LE/LE", int.from_bytes(win, "little"), s_le)]
+        if mixed:
+            combos += [("BE/LE", int.from_bytes(win, "big"), s_le),
+                       ("LE/BE", int.from_bytes(win, "little"), s_be)]
+        for order, n, s in combos:
+            res = attempt(s, n, tag, order, exps)
+            if res or capped:
                 return res
-            if capped:
-                return None
         return None
 
-    # Phase 1: explicit windows (right before the signature) and DER/PEM keys.
+    # Phase A: explicit windows (right before the signature), DER, PEM keys.
     explicit = [("near-sig", HDR_LEN + len(image) - sig_len),
                 ("near-sig2", HDR_LEN + len(image) - 2 * sig_len)]
     for m in re.finditer(re.escape(DER257), d):
@@ -196,10 +231,9 @@ def analyze(path: str, sig_len: int = 256, max_tries: int = 200000,
         if off in seen or off < 0 or off + sig_len > len(d):
             continue
         seen.add(off)
-        win = d[off:off + sig_len]
         rep["explicit_candidates"].append(f"{tag}@{off:#x}")
         if not hits and not capped:
-            res = try_window(tag, win)
+            res = try_window(tag, d[off:off + sig_len], exponents)
             if res:
                 hits.append(res)
     for m in PEM_RE.finditer(d):
@@ -210,49 +244,53 @@ def analyze(path: str, sig_len: int = 256, max_tries: int = 200000,
         for mm in re.finditer(re.escape(DER257), blob):
             n = int.from_bytes(blob[mm.end():mm.end() + sig_len], "big")
             if not hits and not capped:
-                res = attempt(s_be, n, "pem", "S_BE/n_BE")
+                res = attempt(s_be, n, "pem-der", "S_BE/n_BE", exponents)
                 if res:
                     hits.append(res)
-        if not hits and not capped:
-            for order, s in (("BE", s_be), ("LE", s_le)):
-                res = attempt(s, int.from_bytes(blob[:sig_len], "big"), "pem-raw", f"S_{order}/n_BE")
-                if res:
-                    hits.append(res)
-    # Phase 2: raw aligned windows with an entropy filter (the key, if it is
-    # a plain C array, looks random; code and padding do not).
+    # Phase B: raw aligned windows (a plain C array key), entropy-filtered.
+    kept = []
     raw_seen = 0
-    raw_kept = 0
     for off in range(0, len(d) - sig_len + 1, 4):
-        if hits or capped:
-            break
         win = d[off:off + sig_len]
         if not ((win[0] >= 0x80 and win[-1] & 1) or (win[-1] >= 0x80 and win[0] & 1)):
             continue
         raw_seen += 1
-        if entropy(win) < min_entropy:
-            continue
-        raw_kept += 1
-        res = try_window("raw4", win)
-        if res:
-            hits.append(res)
-        if tries and tries % 10000 == 0:
-            print(f"... tries={tries} raw_seen={raw_seen} raw_kept={raw_kept}", file=sys.stderr)
-    rep["raw_scan"] = {"byte_filtered": raw_seen, "entropy_kept": raw_kept}
-    rep["tries"] = tries
-    rep["max_tries_hit"] = capped
+        if entropy(win) >= min_entropy:
+            kept.append(off)
+    rep["raw_scan"] = {"byte_filtered": raw_seen, "entropy_kept": len(kept)}
+    for order in ("BE", "LE"):
+        if hits or capped:
+            break
+        for i, off in enumerate(kept):
+            win = d[off:off + sig_len]
+            if order == "BE":
+                res = attempt(s_be, int.from_bytes(win, "big"), "raw4", "S_BE/n_BE", STD_EXPONENTS)
+            else:
+                res = attempt(s_le, int.from_bytes(win, "little"), "raw4", "S_LE/n_LE", STD_EXPONENTS)
+            if res:
+                hits.append(res)
+                break
+            if capped:
+                break
+            if i and i % 50000 == 0:
+                print(f"... raw {order}: {i}/{len(kept)} pow={pow_count}", file=sys.stderr)
+    rep["pow_count"] = pow_count
+    rep["max_pow_hit"] = capped
     rep["hits"] = hits
     if hits:
         h = hits[0]
-        bits = len(h["n_hex"].lstrip("0")) * 4
+        bits = (len(h["n_hex"].lstrip("0")) * 4 + 3) // 4 * 4
         rep["conclusion"] = (f"verified: RSA-{bits} e={h['e']} {h['scheme']} over "
                              f"{h['digest']}, modulus found as {h['tag']} ({h['order']}). "
                              "The signature math is RSA over a hash of the image; it can be "
                              "checked but not created without the private key.")
     else:
         rep["conclusion"] = ("no public key in this package verifies the block "
-                             "(tried raw, DER, PEM windows, byte orders and exponents). "
-                             "If the block is a signature at all, its key is stored outside "
-                             "this package (bootloader / OTP) or the scheme is unidentified.")
+                             "(raw, DER and PEM windows, both byte orders, standard "
+                             "exponents; full PKCS#1 v1.5 / textbook / PSS checks). "
+                             "If the block is a signature at all, its key is stored "
+                             "outside this package (bootloader / OTP) or the scheme "
+                             "is unidentified.")
     return rep
 
 
@@ -260,10 +298,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("path")
     ap.add_argument("--sig-len", type=int, default=256)
-    ap.add_argument("--max-tries", type=int, default=200000)
+    ap.add_argument("--max-pow", type=int, default=6000000)
     ap.add_argument("--min-entropy", type=float, default=7.4)
     a = ap.parse_args(argv)
-    rep = analyze(a.path, a.sig_len, a.max_tries, a.min_entropy)
+    rep = analyze(a.path, a.sig_len, a.max_pow, a.min_entropy)
     print(json.dumps(rep, indent=1))
     return 0
 
