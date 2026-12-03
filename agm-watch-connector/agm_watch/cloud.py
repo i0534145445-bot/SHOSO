@@ -130,10 +130,9 @@ def download(url: str, path: str, timeout: float = 120) -> Dict[str, Any]:
     }
 
 
-PLATFORM_GUESSES = [str(i) for i in range(0, 41)] + ["100", "101", "1001", "2001", "50073", "10005"] + ["", "SIFLI", "sifli", "Sifli", "SiFli", "SIFI", "sifi", "SF32LB52X", "SF32LB52x",
-                    "SF32LB523", "SF32LB52", "SF32", "BES", "bes", "JL", "jl", "JIELI", "ACTIONS", "ATS",
-                    "RTK", "REALTEK", "NORDIC", "BK", "Berry", "berry", "BERRY", "Apricot",
-                    "0", "1", "2", "3", "4", "5", "6", "7", "8"]
+# firmwarePlatform is numeric on the server (text values -> "system exception").
+# The real value comes from infowear/product/list (needs login); without it we try a small range.
+PLATFORM_GUESSES = [""] + [str(i) for i in range(0, 11)]
 
 
 def find_firmware(device_type: str, version: str, log=print) -> Dict[str, Any]:
@@ -182,15 +181,4 @@ def find_firmware(device_type: str, version: str, log=print) -> Dict[str, Any]:
                 if isinstance(d, dict) and d.get("versionUrl") and not report.get("found"):
                     report["found"] = {"server": base, "platformUsed": plat, **d}
         s["platforms_tried"] = len(cands)
-        for vb in ():
-            try:
-                r = check_firmware(base, device_type, vb, platform)
-                s[f"check_{vb}"] = r
-                log(f"[{base}] check versionBefore={vb}: {json.dumps(r, ensure_ascii=False)[:600]}")
-                d = r.get("data") if isinstance(r, dict) else None
-                if isinstance(d, dict) and d.get("versionUrl") and not report.get("found"):
-                    report["found"] = {"server": base, **d}
-            except Exception as e:
-                s[f"check_{vb}_error"] = repr(e)
-                log(f"[{base}] check versionBefore={vb} failed: {e!r}")
     return report
