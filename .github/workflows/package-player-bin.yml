@@ -1,0 +1,51 @@
+name: Package player BIN files only
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/b4bda8e2-shoso
+    paths:
+      - .github/workflows/package-player-bin.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original successful build without recompiling
+        uses: actions/download-artifact@v4
+        with:
+          name: REFERENCE-eh-lb525-NOT-AGM
+          run-id: 47649270661
+          github-token: ${{ github.token }}
+          path: firmware-work/original-player-artifacts
+      - name: Copy only BIN files without changing their bytes
+        run: python3 firmware/tools/package_player_bins.py firmware-work/original-player-artifacts/REFERENCE_ONLY_eh-lb525_NOT_AGM firmware-work/player-bin
+      - name: Verify package contents and original hashes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          original = Path('firmware-work/original-player-artifacts')
+          package = Path('firmware-work/player-bin')
+          report = json.loads((original / 'build-result.json').read_text())
+          assert report['build_succeeded'] and report['target'] == 'eh-lb525'
+          expected = {str(Path(x['path']).relative_to('REFERENCE_ONLY_eh-lb525_NOT_AGM')): x['sha256'] for x in report['files'] if x['path'].endswith('.bin')}
+          actual = {str(p.relative_to(package)): hashlib.sha256(p.read_bytes()).hexdigest() for p in package.rglob('*') if p.is_file()}
+          assert actual and actual == expected, 'BIN contents or original hashes differ'
+          print(f'Verified {len(actual)} original BIN files; no extra files')
+          PY
+      - name: Upload BIN-only download
+        uses: actions/upload-artifact@v4
+        with:
+          name: music-source-eh-lb525-bin
+          path: firmware-work/player-bin/
+          if-no-files-found: error
+          retention-days: 14
