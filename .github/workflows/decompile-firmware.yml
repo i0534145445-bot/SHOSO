@@ -49,7 +49,7 @@ jobs:
           import pathlib
           d = pathlib.Path('fw_out/packed.bin').read_bytes()
           pathlib.Path('fw_out/image.bin').write_bytes(d[0xa8:-256])
-          print('image:', len(d) - 0xa8 - 256, 'bytes @ 0x10020000')
+          print('image:', len(d) - 0xa8 - 256, 'bytes @ 0x10000000')
           "
 
       - name: Analyze and decompile
@@ -107,7 +107,7 @@ jobs:
           mkdir -p ghproj out
           "$GHIDRA_DIR/support/analyzeHeadless" "$PWD/ghproj" fwproj \
             -import fw_out/image.bin \
-            -loader BinaryLoader -loader-baseAddr 0x10020000 \
+            -loader BinaryLoader -loader-baseAddr 0x10000000 \
             -processor "$PROC" \
             -deleteProject \
             -scriptPath agm-watch-connector/tools \
