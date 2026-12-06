@@ -103,6 +103,7 @@ jobs:
             note "fallback processor=$PROC"
           fi
           note "using processor=$PROC"
+          mkdir -p ghproj out
           "$GHIDRA_DIR/support/analyzeHeadless" "$PWD/ghproj" fwproj \
             -import fw_out/image.bin \
             -loader BinaryLoader -loader-baseAddr 0x10020000 \
