@@ -1,0 +1,82 @@
+name: Build recovery music player (experimental eh-lb525)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/b4bda8e2-shoso
+    paths:
+      - .github/workflows/build-recovery-player.yml
+      - firmware/recovery/**
+      - firmware/tools/apply_recovery_overlay.py
+      - firmware/tests/test_recovery.py
+      - firmware/tests/recovery_harness.c
+
+permissions:
+  contents: read
+
+jobs:
+  reference-player:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test recovery journal with interruption injection
+        run: python -m unittest discover -s firmware/tests -p test_recovery.py -v
+      - name: Fetch pinned SDK and Bluetooth sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p firmware-work/player-build/{sdk,downloads}
+          curl --fail --location --retry 3 'https://codeload.github.com/OpenSiFli/SiFli-SDK/tar.gz/14b602cb87306c4ae91b191f4dcf5128d139ee7c' -o firmware-work/player-build/downloads/sdk.tar.gz
+          tar -xzf firmware-work/player-build/downloads/sdk.tar.gz --strip-components=1 -C firmware-work/player-build/sdk
+          curl --fail --location --retry 3 'https://codeload.github.com/OpenSiFli/SiFli-Bluetooth/tar.gz/837afbbd47b0b693e84c8fd8166888204eb3a018' -o firmware-work/player-build/downloads/bluetooth.tar.gz
+          mkdir -p firmware-work/player-build/sdk/middleware/bluetooth
+          tar -xzf firmware-work/player-build/downloads/bluetooth.tar.gz --strip-components=1 -C firmware-work/player-build/sdk/middleware/bluetooth
+      - name: Install Python build dependencies
+        run: python -m pip install -r firmware-work/player-build/sdk/tools/requirements/requirements.core.txt
+      - name: Install vendor ARM GCC with SHA-256 verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          root = pathlib.Path('firmware-work/player-build')
+          tools = json.loads((root / 'sdk/tools/tools.json').read_text())['tools']
+          gcc = next(t for t in tools if t['name'] == 'arm-none-eabi-gcc')
+          version = next(v for v in gcc['versions'] if v['name'] == '14.2.1')
+          host = version['linux-amd64']
+          archive = root / 'downloads/gcc.tar.xz'
+          subprocess.run(['curl', '--fail', '--location', '--retry', '3', host['url'], '-o', str(archive)], check=True)
+          assert archive.stat().st_size == host['size'], 'Compiler archive size mismatch'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest().lower() == host['sha256'].lower(), 'Compiler archive SHA-256 mismatch'
+          destination = root / 'gcc'
+          destination.mkdir(exist_ok=True)
+          subprocess.run(['tar', '-xJf', str(archive), '-C', str(destination)], check=True)
+          candidates = list(destination.rglob('bin/arm-none-eabi-gcc'))
+          assert len(candidates) == 1, 'Expected exactly one compiler'
+          with open(os.environ['GITHUB_PATH'], 'a') as path:
+              path.write(str(candidates[0].resolve().parent) + '\n')
+          PY
+      - name: Build eh-lb525 reference player only
+        run: python firmware/tools/build_reference_player.py --sdk-root firmware-work/player-build/sdk --output firmware-work/reference-player-artifacts --jobs 2 --recovery
+      - name: Package BIN files only
+        run: python firmware/tools/package_player_bins.py firmware-work/reference-player-artifacts/REFERENCE_ONLY_eh-lb525_NOT_AGM firmware-work/reference-player-bin
+      - name: Upload clean BIN download
+        uses: actions/upload-artifact@v4
+        with:
+          name: music-source-recovery-eh-lb525-bin
+          path: firmware-work/reference-player-bin/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build results (never a release or flashing action)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RECOVERY-eh-lb525-diagnostics
+          path: firmware-work/reference-player-artifacts/
+          if-no-files-found: warn
+          retention-days: 14

@@ -36,6 +36,7 @@ def main():
     parser.add_argument("--gcc-bin", type=Path)
     parser.add_argument("--output", type=Path, default=Path("firmware-work/reference-player-artifacts"))
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--recovery", action="store_true", help="Experimental factory-fallback BLE supervisor")
     args = parser.parse_args()
     sdk, output = args.sdk_root.resolve(), args.output.resolve()
     project = sdk / "example/bt/music_source/project"
@@ -53,6 +54,10 @@ def main():
             if not p.is_file() or digest(p) != entry["sha256"]:
                 raise RuntimeError(f"Pinned input mismatch: {entry['path']}")
         report["verified_source_files"] = len(manifest["files"])
+        if args.recovery:
+            from apply_recovery_overlay import apply
+            report["recovery_overlay"] = apply(sdk)
+            report["recovery_hardware_verified"] = False
         env = dict(os.environ)
         if args.gcc_bin:
             env["PATH"] = str(args.gcc_bin.resolve()) + os.pathsep + env.get("PATH", "")
