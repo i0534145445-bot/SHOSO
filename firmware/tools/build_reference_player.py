@@ -109,6 +109,14 @@ def main():
         status = 0
     except Exception as exc:
         report["error"] = str(exc)
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            log_path = output / "scons.log"
+            tail = "\n".join(log_path.read_text(errors="replace").splitlines()[-45:]) if log_path.exists() else ""
+            # Check-run annotations remain queryable via GitHub API even when
+            # artifact/log blob downloads are blocked in the caller's sandbox.
+            message = (str(exc) + "\n" + tail)[-18000:]
+            message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            print("::error title=Firmware build diagnostics::" + message)
     finally:
         (output / "build-result.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

@@ -9,6 +9,7 @@ on:
       - .github/workflows/build-recovery-player.yml
       - firmware/recovery/**
       - firmware/tools/apply_recovery_overlay.py
+      - firmware/tools/build_reference_player.py
       - firmware/tests/test_recovery.py
       - firmware/tests/recovery_harness.c
 
