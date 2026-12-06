@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/build-reference-player.yml
       - firmware/tools/build_reference_player.py
+      - firmware/tools/package_player_bins.py
       - firmware/reports/reference-player-source-manifest.json
 
 permissions:
@@ -59,6 +60,15 @@ jobs:
           PY
       - name: Build eh-lb525 reference player only
         run: python firmware/tools/build_reference_player.py --sdk-root firmware-work/player-build/sdk --output firmware-work/reference-player-artifacts --jobs 2
+      - name: Package BIN files only
+        run: python firmware/tools/package_player_bins.py firmware-work/reference-player-artifacts/REFERENCE_ONLY_eh-lb525_NOT_AGM firmware-work/reference-player-bin
+      - name: Upload clean BIN download
+        uses: actions/upload-artifact@v4
+        with:
+          name: music-source-eh-lb525-bin
+          path: firmware-work/reference-player-bin/
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload build results (never a release or flashing action)
         if: always()
         uses: actions/upload-artifact@v4
