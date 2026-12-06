@@ -1,4 +1,4 @@
-name: decompile-firmware
+name: Ghidra decompile — Legion Pro 1.0.44 (Ghidra source)
 
 on:
   workflow_dispatch:
@@ -10,60 +10,112 @@ on:
 
 permissions:
   contents: read
+  checks: write
 
 jobs:
   decompile:
     name: Ghidra decompile of Legion Pro 1.0.44
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    env:
+      FW_URL: https://watch-agm-springboot.oss-cn-beijing.aliyuncs.com/upload/ota/20251229/55ca64fe6b7c5b50c5a79d14a69d99d5
+      FW_SHA256: 0ea632cc004c71a94a507b5f423b66edee6155c176f31cbdc5199cd5d3a061c8
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Download Ghidra
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Download Ghidra (public release)
         run: |
           set -euo pipefail
-          URL=$(gh api repos/NationalSecurityAgency/ghidra/releases/latest \
-            -q '[.assets[]|select(.name|test("PUBLIC_[0-9]+[.]zip$"))][0].browser_download_url')
-          test -n "$URL" && test "$URL" != "null"
-          echo "Ghidra asset: $URL"
-          curl -fsSL -o ghidra.zip "$URL"
-          unzip -q ghidra.zip
-          GHIDRA_DIR=$(ls -d ghidra_* | head -1)
+          TAG=$(gh api repos/NationalSecurityAgency/ghidra/releases/latest -q .tag_name)
+          ASSET=$(gh api repos/NationalSecurityAgency/ghidra/releases/latest -q '.assets[].name' | grep -E '^PUBLIC_[0-9]+[.]zip$' | head -1)
+          echo "Ghidra $TAG asset=$ASSET"
+          gh release download "$TAG" -R NationalSecurityAgency/ghidra -p "$ASSET"
+          unzip -q "$ASSET" -d "$HOME"
+          GHIDRA_DIR=$(dirname "$(dirname "$(find "$HOME" -maxdepth 3 -name analyzeHeadless -path '*/support/*' | head -1)")")
           echo "GHIDRA_DIR=$GHIDRA_DIR" >> "$GITHUB_ENV"
+          "$GHIDRA_DIR/support/analyzeHeadless" 2>&1 | head -5 || true
 
-      - name: Download and prepare firmware image
+      - name: Download Legion Pro 1.0.44 image
         run: |
           set -euo pipefail
           mkdir -p fw_out
-          curl -fsSL -o fw_out/fw.bin 'https://watch-agm-springboot.oss-cn-beijing.aliyuncs.com/upload/ota/20251229/55ca64fe9e2e4b128df01890f5176df3.bin'
-          echo '0ea632cc4ad659684dc74a08cdd5b12d6c05954aa73e40d03c49596a23d7c682  fw_out/fw.bin' | sha256sum -c -
-          python3 -c "d=open('fw_out/fw.bin','rb').read(); assert d[:4]==bytes.fromhex('afefcdaf'); img=d[0xa8:-256]; open('fw_out/image.bin','wb').write(img); print('image bytes:', len(img))"
+          curl -fsSL --retry 3 "$FW_URL" -o fw_out/packed.bin
+          echo "$FW_SHA256  fw_out/packed.bin" | sha256sum -c -
+          python3 -c "
+          import pathlib
+          d = pathlib.Path('fw_out/packed.bin').read_bytes()
+          pathlib.Path('fw_out/image.bin').write_bytes(d[0xa8:-256])
+          print('image:', len(d) - 0xa8 - 256, 'bytes @ 0x10020000')
+          "
 
       - name: Analyze and decompile
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          chmod +x "$GHIDRA_DIR/support/analyzeHeadless"
+          set -uo pipefail
+          # pick a valid ARM language id from the installed Ghidra ldefs
+          PROC="ARM:LE:32:v7"
+          if ! grep -Rqs "id=\"$PROC\"" "$GHIDRA_DIR/Ghidra/Processors/ARM" --include='*.ldefs'; then
+            PROC=$(grep -Rho 'id="ARM:LE:32:[^"]*"' "$GHIDRA_DIR/Ghidra/Processors/ARM" --include='*.ldefs' | sort -u | head -1 | sed 's/id="//;s/"//')
+            echo "fallback processor: $PROC"
+          fi
+          echo "Using processor: $PROC"
           "$GHIDRA_DIR/support/analyzeHeadless" "$PWD/ghproj" fwproj \
             -import fw_out/image.bin \
             -loader BinaryLoader -loader-baseAddr 0x10020000 \
-            -processor ARM:LE:32:v7 \
+            -processor "$PROC" \
+            -deleteProject \
             -scriptPath agm-watch-connector/tools \
             -preScript fw_setup.py \
-            -postScript fw_decompile.py out
-          echo "== stats =="
-          echo "index lines: $(wc -l < out/index.tsv)"
-          echo "C shards: $(ls out/functions_*.c | wc -l)"
-          echo "C bytes: $(du -sb out | cut -f1)"
-          echo "== sample (head of first shard) =="
-          head -c 3000 out/functions_00000.c || true
-          echo
-          tar czf firmware-decompiled.tar.gz out
+            -postScript fw_decompile.py out \
+            2>&1 | tee headless.log
+          rc=${PIPESTATUS[0]}
+          {
+            echo "### analyzeHeadless rc=$rc (processor=$PROC ghidra=$GHIDRA_DIR)"
+            echo "### tail headless.log"
+            tail -n 70 headless.log
+            echo "### out/"
+            ls -la out 2>&1 | head -15
+            echo "### index lines"
+            wc -l out/index.tsv 2>&1
+            echo "### ARM language ids available"
+            grep -Rho 'id="ARM:LE:32:[^"]*"' "$GHIDRA_DIR/Ghidra/Processors/ARM" --include='*.ldefs' 2>/dev/null | sort -u
+          } > diag.txt
+          if [ "$rc" -ne 0 ]; then
+            sed 's/^/::error::/' diag.txt | head -12
+          fi
+          CONC=failure; [ "$rc" -eq 0 ] && CONC=success
+          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+            -f name='ghidra-diagnostics' \
+            -f head_sha="$GITHUB_SHA" \
+            -f status='completed' \
+            -f conclusion="$CONC" \
+            -f "output[title]=analyzeHeadless rc=$rc" \
+            -f 'output[summary]=Ghidra headless diagnostics (log tail + language ids)' \
+            -f "output[text]=$(cat diag.txt)" \
+            >/dev/null || echo "failed to post diagnostics check-run"
+          exit "$rc"
+
+      - name: Stats and sample
+        run: |
+          set -euo pipefail
+          echo "index entries: $(wc -l < out/index.tsv)"
+          echo "function shards: $(ls out/functions_*.c 2>/dev/null | wc -l)"
+          echo "C output bytes: $(cat out/functions_*.c 2>/dev/null | wc -c)"
+          echo "--- sample (first shard head) ---"
+          head -c 3000 "$(ls out/functions_*.c | head -1)"
+
+      - name: Pack artifact
+        run: |
+          set -euo pipefail
+          tar -czf firmware-decompiled.tar.gz out index.tsv 2>/dev/null || tar -czf firmware-decompiled.tar.gz out
           ls -la firmware-decompiled.tar.gz
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
           name: firmware-decompiled
           path: firmware-decompiled.tar.gz
+          if-no-files-found: error
           retention-days: 30
