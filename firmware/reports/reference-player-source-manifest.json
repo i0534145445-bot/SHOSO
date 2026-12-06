@@ -1,0 +1,47 @@
+{
+  "sdk_commit": "14b602cb87306c4ae91b191f4dcf5128d139ee7c",
+  "bluetooth_commit": "837afbbd47b0b693e84c8fd8166888204eb3a018",
+  "scope": "Selected critical input files; not a full SDK tree verification",
+  "files": [
+    {
+      "path": "example/bt/music_source/src/main.c",
+      "sha256": "62a4927f39b99f9bb3275e91fff776d882ccebed3005475e81781aa640f0d8ed"
+    },
+    {
+      "path": "example/bt/music_source/project/SConstruct",
+      "sha256": "45c217b2ffd7513a3143af944aecc462ed2f5d086632d82c2f896b09402d71c2"
+    },
+    {
+      "path": "example/bt/music_source/project/proj.conf",
+      "sha256": "017fa859ec785451b6cc95cbd2eb3ba5cede3c11f888df52cad64a8f3bdaa404"
+    },
+    {
+      "path": "customer/boards/eh-lb525/hcpu/board.conf",
+      "sha256": "bf401c1ee076a8ac1d15af722eae44fe91eeaa5778cc529e61077af139959054"
+    },
+    {
+      "path": "customer/boards/eh-lb525/ptab.json",
+      "sha256": "7b74f04ca795023c177d0ea50686177b4126f909bb910a96cd717a8b14c0e7f7"
+    },
+    {
+      "path": "tools/tools.json",
+      "sha256": "a7cd41f6a240ff981669010872e72af907e520256d00c3cdaab9d23fb1cc5b8f"
+    },
+    {
+      "path": "tools/build/building.py",
+      "sha256": "521ec9b5ceee7c46a8aafa3a2c2e1c2c80b75fc61a7f637a68e5208cf49bba34"
+    },
+    {
+      "path": "tools/build/gcc.py",
+      "sha256": "ccf54fa5f5f49d6e0400748b1b996ca532d411713bd2185df14ae0e2474143c0"
+    },
+    {
+      "path": "middleware/bluetooth/lib/lib_bt_gcc.a",
+      "sha256": "4c02f6df2ad712ce0be7ae795084bb25605c5bb2704361cae55ef0506aee8fea"
+    },
+    {
+      "path": "middleware/bluetooth/Kconfig",
+      "sha256": "a133371b912ccc783ff1825e7c98f4ae1c52633791d703ebf6eadf3761c19800"
+    }
+  ]
+}
