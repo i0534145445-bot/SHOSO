@@ -33,9 +33,8 @@ jobs:
           echo "Ghidra $TAG asset=$ASSET"
           gh release download "$TAG" -R NationalSecurityAgency/ghidra -p "$ASSET"
           unzip -q "$ASSET" -d "$HOME"
-          GHIDRA_DIR=$(dirname "$(dirname "$(find "$HOME" -maxdepth 3 -name analyzeHeadless -path '*/support/*' | head -1)")")
+          GHIDRA_DIR=$(dirname "$(dirname "$(find "$HOME" -maxdepth 4 -name analyzeHeadless -path '*/support/*' | head -1)")")
           echo "GHIDRA_DIR=$GHIDRA_DIR" >> "$GITHUB_ENV"
-          "$GHIDRA_DIR/support/analyzeHeadless" 2>&1 | head -5 || true
 
       - name: Download Legion Pro 1.0.44 image
         run: |
@@ -57,13 +56,51 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          # pick a valid ARM language id from the installed Ghidra ldefs
+          note() { echo "::notice::$*"; }
+          post_diag() {
+            rc=$?
+            {
+              echo "### rc=$rc"
+              echo "### GHIDRA_DIR=${GHIDRA_DIR:-UNSET}"
+              echo "### tail headless.log"
+              tail -n 80 headless.log 2>&1
+              echo "### out/"
+              ls -la out 2>&1 | head -15
+              echo "### ARM:LE:32 language ids available"
+              grep -Rho 'id="ARM:LE:32:[^"]*"' "${GHIDRA_DIR:-/nonexistent}/Ghidra/Processors/ARM" --include='*.ldefs' 2>/dev/null | sort -u
+            } > diag.raw 2>&1
+            tr -cd '\11\12\15\40-\176' < diag.raw > diag.txt
+            sed 's/^/::error::/' diag.txt | head -10
+            CONC=failure; [ "$rc" -eq 0 ] && CONC=success
+            gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+              -f name='ghidra-diagnostics' \
+              -f head_sha="$GITHUB_SHA" \
+              -f status='completed' \
+              -f conclusion="$CONC" \
+              -f "output[title]=analyze rc=$rc" \
+              -f 'output[summary]=headless log tail + available ARM language ids' \
+              -f "output[text]=$(cat diag.txt)" \
+              >/dev/null 2>&1 || echo "::error::failed to post ghidra-diagnostics check-run"
+            exit "$rc"
+          }
+          trap post_diag EXIT
+          note "start; HOME=$HOME"
+          if [ -z "${GHIDRA_DIR:-}" ] || [ ! -x "${GHIDRA_DIR:-}/support/analyzeHeadless" ]; then
+            GHIDRA_DIR=$(dirname "$(dirname "$(find "$HOME" -maxdepth 4 -name analyzeHeadless -path '*/support/*' 2>/dev/null | head -1)")")
+            export GHIDRA_DIR
+          fi
+          note "GHIDRA_DIR=$GHIDRA_DIR"
+          if [ ! -x "$GHIDRA_DIR/support/analyzeHeadless" ]; then
+            echo "::error::analyzeHeadless not found; HOME listing follows"
+            ls -la "$HOME" | sed 's/^/::notice::HOME: /'
+            exit 1
+          fi
           PROC="ARM:LE:32:v7"
           if ! grep -Rqs "id=\"$PROC\"" "$GHIDRA_DIR/Ghidra/Processors/ARM" --include='*.ldefs'; then
             PROC=$(grep -Rho 'id="ARM:LE:32:[^"]*"' "$GHIDRA_DIR/Ghidra/Processors/ARM" --include='*.ldefs' | sort -u | head -1 | sed 's/id="//;s/"//')
-            echo "fallback processor: $PROC"
+            note "fallback processor=$PROC"
           fi
-          echo "Using processor: $PROC"
+          note "using processor=$PROC"
           "$GHIDRA_DIR/support/analyzeHeadless" "$PWD/ghproj" fwproj \
             -import fw_out/image.bin \
             -loader BinaryLoader -loader-baseAddr 0x10020000 \
@@ -74,30 +111,7 @@ jobs:
             -postScript fw_decompile.py out \
             2>&1 | tee headless.log
           rc=${PIPESTATUS[0]}
-          {
-            echo "### analyzeHeadless rc=$rc (processor=$PROC ghidra=$GHIDRA_DIR)"
-            echo "### tail headless.log"
-            tail -n 70 headless.log
-            echo "### out/"
-            ls -la out 2>&1 | head -15
-            echo "### index lines"
-            wc -l out/index.tsv 2>&1
-            echo "### ARM language ids available"
-            grep -Rho 'id="ARM:LE:32:[^"]*"' "$GHIDRA_DIR/Ghidra/Processors/ARM" --include='*.ldefs' 2>/dev/null | sort -u
-          } > diag.txt
-          if [ "$rc" -ne 0 ]; then
-            sed 's/^/::error::/' diag.txt | head -12
-          fi
-          CONC=failure; [ "$rc" -eq 0 ] && CONC=success
-          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
-            -f name='ghidra-diagnostics' \
-            -f head_sha="$GITHUB_SHA" \
-            -f status='completed' \
-            -f conclusion="$CONC" \
-            -f "output[title]=analyzeHeadless rc=$rc" \
-            -f 'output[summary]=Ghidra headless diagnostics (log tail + language ids)' \
-            -f "output[text]=$(cat diag.txt)" \
-            >/dev/null || echo "failed to post diagnostics check-run"
+          note "analyzeHeadless rc=$rc"
           exit "$rc"
 
       - name: Stats and sample
@@ -112,7 +126,7 @@ jobs:
       - name: Pack artifact
         run: |
           set -euo pipefail
-          tar -czf firmware-decompiled.tar.gz out index.tsv 2>/dev/null || tar -czf firmware-decompiled.tar.gz out
+          tar -czf firmware-decompiled.tar.gz out
           ls -la firmware-decompiled.tar.gz
 
       - name: Upload artifact
