@@ -35,5 +35,19 @@
   "agm_bsp_verified": false,
   "hardware_tested": false,
   "airpods_tested": false,
-  "flashing_attempted": false
+  "flashing_attempted": false,
+  "bin_only_artifact": {
+    "run_id": 47650564912,
+    "run_url": "https://github.com/i0534145445-bot/SHOSO/actions/runs/47650564912",
+    "conclusion": "success",
+    "id": 15988381088,
+    "name": "music-source-eh-lb525-bin",
+    "zip_size_bytes": 1691937,
+    "zip_digest": "sha256:cd38532776e5572aea66247af273c15fca372a917b6f78b1b4b75b219260df89",
+    "url": "https://github.com/i0534145445-bot/SHOSO/actions/runs/47650564912/artifacts/15988381088",
+    "contents": "Only .bin files, preserving relative paths",
+    "recompiled": false,
+    "verified_against_original_build_hashes_in_ci": true,
+    "local_artifact_inspection": false
+  }
 }
