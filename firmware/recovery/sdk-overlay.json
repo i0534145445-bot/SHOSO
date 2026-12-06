@@ -24,7 +24,7 @@
     {
       "path": "example/dfu_v2/ble/loader/project/Kconfig.proj",
       "sha256": "4469a1bbca13cdf6a47e5084a8286ad522540381699963aa7f2f25ca94158a00",
-      "content": "#Application specific configuration\nconfig BF0_HCPU\n    bool\n    default y\n\nconfig CUSTOM_MEM_MAP\n    bool\n    default y\n\nconfig PLAYER_RECOVERY_LOADER\n    bool\n    default y\n"
+      "content": "#Application specific configuration\nconfig BF0_HCPU\n    bool\n    default y\n\nconfig CUSTOM_MEM_MAP\n    bool\n    default y\n\nconfig PLAYER_RECOVERY_LOADER\n    bool \"Experimental immutable-factory recovery supervisor\"\n    default y\n"
     },
     {
       "path": "example/dfu_v2/ble/loader/project/board/main.c",
