@@ -1,0 +1,64 @@
+name: decompile-firmware
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decompile:
+    name: Ghidra decompile of Legion Pro 1.0.44
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Ghidra
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          URL=$(gh api repos/NationalSecurityAgency/ghidra/releases/latest \
+            -q '[.assets[]|select(.name|test("PUBLIC_[0-9]+[.]zip$"))][0].browser_download_url')
+          test -n "$URL" && test "$URL" != "null"
+          echo "Ghidra asset: $URL"
+          curl -fsSL -o ghidra.zip "$URL"
+          unzip -q ghidra.zip
+          GHIDRA_DIR=$(ls -d ghidra_* | head -1)
+          echo "GHIDRA_DIR=$GHIDRA_DIR" >> "$GITHUB_ENV"
+
+      - name: Download and prepare firmware image
+        run: |
+          set -euo pipefail
+          mkdir -p fw_out
+          curl -fsSL -o fw_out/fw.bin 'https://watch-agm-springboot.oss-cn-beijing.aliyuncs.com/upload/ota/20251229/55ca64fe9e2e4b128df01890f5176df3.bin'
+          echo '0ea632cc4ad659684dc74a08cdd5b12d6c05954aa73e40d03c49596a23d7c682  fw_out/fw.bin' | sha256sum -c -
+          python3 -c "d=open('fw_out/fw.bin','rb').read(); assert d[:4]==bytes.fromhex('afefcdaf'); img=d[0xa8:-256]; open('fw_out/image.bin','wb').write(img); print('image bytes:', len(img))"
+
+      - name: Analyze and decompile
+        run: |
+          set -euo pipefail
+          chmod +x "$GHIDRA_DIR/support/analyzeHeadless"
+          "$GHIDRA_DIR/support/analyzeHeadless" "$PWD/ghproj" fwproj \
+            -import fw_out/image.bin \
+            -loader BinaryLoader -loader-baseAddr 0x10020000 \
+            -processor ARM:LE:32:v7 \
+            -scriptPath agm-watch-connector/tools \
+            -preScript fw_setup.py \
+            -postScript fw_decompile.py out
+          echo "== stats =="
+          echo "index lines: $(wc -l < out/index.tsv)"
+          echo "C shards: $(ls out/functions_*.c | wc -l)"
+          echo "C bytes: $(du -sb out | cut -f1)"
+          echo "== sample (head of first shard) =="
+          head -c 3000 out/functions_00000.c || true
+          echo
+          tar czf firmware-decompiled.tar.gz out
+          ls -la firmware-decompiled.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-decompiled
+          path: firmware-decompiled.tar.gz
+          retention-days: 30
