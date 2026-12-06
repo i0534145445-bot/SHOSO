@@ -1,0 +1,112 @@
+{
+  "agent": "סוכן מספר 3",
+  "date": "2026-12-06",
+  "target": "eh-lb525",
+  "sdk_commit": "14b602cb87306c4ae91b191f4dcf5128d139ee7c",
+  "bluetooth_commit": "837afbbd47b0b693e84c8fd8166888204eb3a018",
+  "build": {
+    "run_id": 47653273170,
+    "head_sha": "d7669420f1a98ccf5edc6af28fb05243294492ab",
+    "url": "https://github.com/i0534145445-bot/SHOSO/actions/runs/47653273170",
+    "conclusion": "success",
+    "job_id": 146093883994,
+    "duration_seconds": 199,
+    "compiled_components": [
+      "HCPU player",
+      "independent BLE recovery supervisor",
+      "bootloader",
+      "flash table"
+    ],
+    "checks": [
+      "15 pristine overlay inputs verified before application",
+      "ARM GCC vendor SHA256 verified",
+      "SCons exit 0",
+      "linked ELF and BIN outputs required",
+      "separate dfu, bootloader and ftab BIN files required within partition limits",
+      "application DFU V2 Kconfig enabled",
+      "supervisor PLAYER_RECOVERY_LOADER Kconfig enabled",
+      "BIN-only packaging step succeeded"
+    ],
+    "local_artifact_binary_inspection": false
+  },
+  "clean_artifact": {
+    "id": 15989551847,
+    "name": "music-source-recovery-eh-lb525-bin",
+    "bytes": 2089752,
+    "url": "https://github.com/i0534145445-bot/SHOSO/actions/runs/47653273170/artifacts/15989551847",
+    "github_archive_sha256": "9feac285c9452dee4d3efdf3e95752bdf783249ce0c6af624dae028b35224529",
+    "expires_at": "2026-12-20T13:14:01Z",
+    "contents": "BIN files only; preserved relative paths; no docs/logs/reports/ELF/MAP"
+  },
+  "diagnostics_artifact": {
+    "id": 15989601322,
+    "name": "RECOVERY-eh-lb525-diagnostics",
+    "bytes": 11953021,
+    "github_archive_sha256": "a88a0b0048a2a59c47c3a6a10696c9c75b69507785b0376ad16b4a7ac0cd3bfb"
+  },
+  "tests": {
+    "recovery_unittest_cases": 3,
+    "existing_build_and_packaging_cases": 8,
+    "result": "pass",
+    "sanitizers": [
+      "AddressSanitizer",
+      "UndefinedBehaviorSanitizer"
+    ],
+    "torn_metadata_page_program_cases": 8196,
+    "single_bit_record_mutations": 256,
+    "model_limitations": [
+      "not a hardware NAND/ECC/bad-block model",
+      "not exhaustive instruction-level power-cut testing",
+      "no torn-erase simulation"
+    ]
+  },
+  "mechanism": {
+    "factory_slot": "0x62060000",
+    "candidate_slot": "0x63a00000",
+    "max_image_bytes": 3670016,
+    "supervisor_slot": "0x62580000",
+    "journal_blocks": [
+      "0x63d80000",
+      "0x63da0000"
+    ],
+    "journal_block_bytes": 131072,
+    "states": [
+      "FACTORY",
+      "PENDING",
+      "ATTEMPTED",
+      "CONFIRMED"
+    ],
+    "confirmation": "BT/profile ready followed by 30 seconds of main-thread probation",
+    "watchdog": "IWDT armed by bootloader before application entry; actual clock/reset path untested",
+    "rollback_destination": "included factory reference baseline, not previous arbitrary B version or AGM OEM firmware",
+    "ota_entry": "independent supervisor before player on reset; 15 s budget from supervisor main startup; Finsh player_recovery restarts into it",
+    "transfer_inactivity_seconds": 60,
+    "resume": "disabled; restart interrupted transfer",
+    "transport_write_allowlist": "one raw uncompressed/unencrypted HCPU image ID 0 to B only",
+    "security": "experimental; no enforced firmware signing/user authorization/anti-rollback security"
+  },
+  "hardware_tested": false,
+  "flashing_attempted": false,
+  "agm_compatible": false,
+  "airpods_tested": false,
+  "source_sha256": {
+    "recovery.h": "8f4a4d0b50dfd4fcd7eac5108eb6493f4bad866da145f66ab515c8cf4dd48bf0",
+    "recovery.c": "0079120038c0cf9d4d3bcf10908cbf06883cee9b4d49f087f4ee45641e738ed6",
+    "recovery_port.h": "b3f9d5880a401fb56f95af952d6eefd67ac1ba7aff6a1148a40fb592e6664566",
+    "recovery_port.c": "73d4c34ded7868007026d4b971b184413e00beb8e2f5ca8248e305e27bf19ac7",
+    "sdk-overlay.json": "c84c120f88ac2ce6248e04bcb589e88d3d66f6a5afee82f027689fc34ec3bad9",
+    "README.he.md": "3ee8b81f2f582894b7312c5bc3b5a124875dbdcc63ec9b73df913d09fcd192a3"
+  },
+  "failed_builds_fixed": [
+    {
+      "run_id": 47652554453,
+      "cause": "explicit assignment to hidden Kconfig symbol",
+      "fix": "added symbol prompt"
+    },
+    {
+      "run_id": 47652876109,
+      "cause": "unrelated legacy watchface source includes dfu_internal.h even when watchface disabled",
+      "fix": "guard header by watchface feature as well as NAND mode"
+    }
+  ]
+}
