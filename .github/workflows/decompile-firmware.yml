@@ -7,6 +7,7 @@ on:
       - arena/8b1ace95-shoso
     paths:
       - .github/workflows/decompile-firmware.yml
+      - agm-watch-connector/tools/FwDecompile.java
 
 permissions:
   contents: read
@@ -110,8 +111,7 @@ jobs:
             -processor "$PROC" \
             -deleteProject \
             -scriptPath agm-watch-connector/tools \
-            -preScript fw_setup.py \
-            -postScript fw_decompile.py out \
+            -postScript FwDecompile.java out \
             2>&1 | tee headless.log
           rc=${PIPESTATUS[0]}
           note "analyzeHeadless rc=$rc"
@@ -120,11 +120,14 @@ jobs:
       - name: Stats and sample
         run: |
           set -euo pipefail
+          if [ ! -f out/index.tsv ]; then echo "::error::out/index.tsv missing (script did not run?)"; exit 1; fi
+          SHARD=$(ls out/functions_*.c 2>/dev/null | sort | head -1 || true)
+          if [ -z "$SHARD" ]; then echo "::error::no functions_*.c shards"; exit 1; fi
           echo "index entries: $(wc -l < out/index.tsv)"
-          echo "function shards: $(ls out/functions_*.c 2>/dev/null | wc -l)"
-          echo "C output bytes: $(cat out/functions_*.c 2>/dev/null | wc -c)"
+          echo "function shards: $(ls out/functions_*.c | wc -l)"
+          echo "C output bytes: $(cat out/functions_*.c | wc -c)"
           echo "--- sample (first shard head) ---"
-          head -c 3000 "$(ls out/functions_*.c | head -1)"
+          head -c 3000 "$SHARD"
 
       - name: Pack artifact
         run: |
