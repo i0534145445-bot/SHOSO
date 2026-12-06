@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 350
     env:
       GH_TOKEN: ${{ github.token }}
-      FW_URL: https://watch-agm-springboot.oss-cn-beijing.aliyuncs.com/upload/ota/20251229/55ca64fe6b7c5b50c5a79d14a69d99d5
+      FW_URL: https://watch-agm-springboot.oss-cn-beijing.aliyuncs.com/upload/ota/20251229/55ca64fe9e2e4b128df01890f5176df3.bin
       FW_SHA256: 0ea632cc4ad659684dc74a08cdd5b12d6c05954aa73e40d03c49596a23d7c682
     steps:
       - name: Checkout
@@ -41,8 +41,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p fw_out
-          curl -fsSL --retry 3 "$FW_URL" -o fw_out/packed.bin
-          echo "$FW_SHA256  fw_out/packed.bin" | sha256sum -c -
+          curl -fsSL --retry 3 "$FW_URL" -o fw_out/packed.bin || { echo "::error::curl failed rc=$? url=$FW_URL"; exit 1; }
+          SZ=$(stat -c%s fw_out/packed.bin)
+          if [ "$SZ" -ne 6291624 ]; then echo "::error::size=$SZ expected=6291624 url=$FW_URL"; exit 1; fi
+          if ! echo "$FW_SHA256  fw_out/packed.bin" | sha256sum -c -; then echo "::error::sha256 mismatch got=$(sha256sum fw_out/packed.bin)"; exit 1; fi
           python3 -c "
           import pathlib
           d = pathlib.Path('fw_out/packed.bin').read_bytes()
