@@ -20,7 +20,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       FW_URL: https://watch-agm-springboot.oss-cn-beijing.aliyuncs.com/upload/ota/20251229/55ca64fe6b7c5b50c5a79d14a69d99d5
-      FW_SHA256: 0ea632cc004c71a94a507b5f423b66edee6155c176f31cbdc5199cd5d3a061c8
+      FW_SHA256: 0ea632cc4ad659684dc74a08cdd5b12d6c05954aa73e40d03c49596a23d7c682
     steps:
       - name: Checkout
         uses: actions/checkout@v4
