@@ -82,3 +82,19 @@ eFuse (write-once).
    vendor build machine. Replacing the public key with our own does not help:
    its hash is burned into eFuse once at manufacture, and the ROM bootrom
    verifies against it.
+
+## UPDATE — the key was found: it is the SDK's shipped example key
+- Verification with **`tools/secureboot/sifli01/sig_pub.pem` from the official
+  OpenSiFli/SiFli-SDK repo succeeds on the real AGM 1.0.44 file**:
+  `S^65537 mod n` decodes as PKCS#1 v1.5 DigestInfo(SHA-256) whose hash is
+  exactly `sha256(image)` = `d6a0750d1e9d441098b3c7186e6db403c8912903eef0e96d578cd0866e073c4a`.
+- Signed region: **the image** (payload minus the 256-byte signature block).
+- The matching **private key is published in the same public repo**
+  (`tools/secureboot/sifli01/sig_pri.pem`): AGM used SiFli's example key pair
+  instead of generating their own with `genkeys.bat`.
+- Reproduction proof: re-signing the DigestInfo with that private key yields
+  the file's **exact 256 signature bytes** (PKCS#1 v1.5 is deterministic).
+- Consequence: creating valid signatures is now cryptographically possible;
+  what remains is content correctness (boot block / fsinfo may carry their own
+  signatures) and the ordinary brick risk of flashing — not the math.
+- sifli02 (the SDK's second example pair) does not verify.

@@ -68,3 +68,10 @@ There is nothing official to flash. When AGM publishes one, rerun the workflow a
   PKCS#1 v1.5 / textbook / PSS checks: no key in the package (as expected) and
   none in the APK (only TLS root CAs). Checker proven by synthetic-key tests.
 - Full write-up: SIGNATURE-MATH-2026-12-03.md.
+
+## Update 4: key found — AGM used the SiFli SDK example key (sifli01)
+- `tools/secureboot/sifli01/sig_pub.pem` from OpenSiFli/SiFli-SDK verifies the
+  real 1.0.44 signature: PKCS#1 v1.5 over `sha256(image)`
+  (`d6a0750d…`). Signed region = the image minus the signature block.
+- The matching private key is public in the same repo; re-signing reproduces
+  the file's exact signature bytes. Details: SIGNATURE-MATH-2026-12-03.md.
