@@ -20,7 +20,7 @@ public class FwDecompile extends GhidraScript {
 
 	@Override
 	public void run() throws Exception {
-		File outDir = new File(args.length > 0 ? args[0] : "out");
+		File outDir = new File("out");
 		if (!outDir.isDirectory() && !outDir.mkdirs()) {
 			printerr("fw_decompile: cannot create " + outDir.getAbsolutePath());
 			return;
@@ -77,11 +77,11 @@ public class FwDecompile extends GhidraScript {
 				failed++;
 			}
 			shard.write("/* " + f.getEntryPoint().toString() + " " + f.getName() +
-					" size=" + f.getNumBytes() + " */\n");
+					" size=" + f.getBody().getNumAddresses() + " */\n");
 			shard.write(ccode);
 			shard.write("\n");
 			index.write(String.format("0x%x\t%s\t%d%n", f.getEntryPoint().getOffset(),
-					f.getName(), f.getNumBytes()));
+					f.getName(), f.getBody().getNumAddresses()));
 			total++;
 			inShard++;
 			if (total % 400 == 0) {
@@ -121,7 +121,7 @@ public class FwDecompile extends GhidraScript {
 				Address haddr = currentProgram.getAddressFactory().getDefaultAddressSpace().getAddress(handler);
 				String name = (idx == 1) ? "reset" : String.format("vector_%02d", idx);
 				try {
-					currentProgram.getSymbolTable().createLabel(haddr, name, SourceType.ANALYSIS, false);
+					currentProgram.getSymbolTable().createLabel(haddr, name, SourceType.ANALYSIS);
 				}
 				catch (Exception ignore) {
 					// duplicate or non-code address — label is cosmetic
