@@ -55,7 +55,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
+          # runner invokes this with `bash -e`; disable -e so diagnostics survive failures
+          set +e
+          set -o pipefail
           note() { echo "::notice::$*"; }
           post_diag() {
             rc=$?
