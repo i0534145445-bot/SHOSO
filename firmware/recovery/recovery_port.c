@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include <rtthread.h>
+#include <finsh.h>
 #include <board.h>
 #include "bf0_hal.h"
 #include "recovery_port.h"
