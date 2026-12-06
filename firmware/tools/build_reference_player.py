@@ -89,6 +89,22 @@ def main():
             raise RuntimeError("Build returned success but produced no .bin files")
         if not any(p["path"].endswith(".elf") for p in report["files"]):
             raise RuntimeError("No linked .elf file: refusing to label this a successful firmware build")
+        if args.recovery:
+            # A linked main alone is not evidence of an independent loader.
+            for role, limit in (("dfu", 0x200000), ("bootloader", 0x10000), ("ftab", 0x8000)):
+                binaries = [p for p in (build / role).rglob("*.bin") if p.is_file()]
+                if not binaries or any(p.stat().st_size > limit for p in binaries):
+                    raise RuntimeError(f"Missing or oversized recovery component: {role}")
+            for relative, required in ((".config", "CONFIG_USING_DFU_V2=y"),
+                                       ("dfu/.config", "CONFIG_PLAYER_RECOVERY_LOADER=y")):
+                source = build / relative
+                if required not in source.read_text().splitlines():
+                    raise RuntimeError(f"Recovery Kconfig missing {required} in {relative}")
+                destination = output / "configs" / relative.replace(".config", "config.txt")
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+            report["independent_loader_linked"] = True
+            report["automatic_rollback_hardware_tested"] = False
         report["build_succeeded"] = True
         status = 0
     except Exception as exc:
