@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
+      GH_TOKEN: ${{ github.token }}
       FW_URL: https://watch-agm-springboot.oss-cn-beijing.aliyuncs.com/upload/ota/20251229/55ca64fe6b7c5b50c5a79d14a69d99d5
       FW_SHA256: 0ea632cc004c71a94a507b5f423b66edee6155c176f31cbdc5199cd5d3a061c8
     steps:
@@ -28,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG=$(gh api repos/NationalSecurityAgency/ghidra/releases/latest -q .tag_name)
-          ASSET=$(gh api repos/NationalSecurityAgency/ghidra/releases/latest -q '.assets[].name' | grep -E '^PUBLIC_[0-9]+[.]zip$' | head -1)
+          ASSET=$(gh api repos/NationalSecurityAgency/ghidra/releases/latest -q '.assets[].name' | grep -E 'PUBLIC_[0-9]+[.]zip$' | head -1)
           echo "Ghidra $TAG asset=$ASSET"
           gh release download "$TAG" -R NationalSecurityAgency/ghidra -p "$ASSET"
           unzip -q "$ASSET" -d "$HOME"
