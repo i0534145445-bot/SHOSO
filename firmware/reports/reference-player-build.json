@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-06",
+  "scope": "Real reference-board SDK build, NOT an AGM build",
+  "target": "eh-lb525",
+  "example": "example/bt/music_source",
+  "sdk_commit": "14b602cb87306c4ae91b191f4dcf5128d139ee7c",
+  "bluetooth_commit": "837afbbd47b0b693e84c8fd8166888204eb3a018",
+  "source_manifest": "reference-player-source-manifest.json",
+  "workflow_head_sha": "c3f5c56fc24440ac4f8f998a6cf06bbd9df001f9",
+  "workflow_run_id": 47649270661,
+  "workflow_url": "https://github.com/i0534145445-bot/SHOSO/actions/runs/47649270661",
+  "ci_status": "completed",
+  "ci_conclusion": "success",
+  "reference_build_succeeded": true,
+  "artifact": {
+    "id": 15987935826,
+    "name": "REFERENCE-eh-lb525-NOT-AGM",
+    "zip_size_bytes": 8004849,
+    "zip_digest": "sha256:fda1bc53ff0cb25f459672fb6ada5096f8f29cda619bff5c722aeada9c9b62b9",
+    "url": "https://github.com/i0534145445-bot/SHOSO/actions/runs/47649270661/artifacts/15987935826",
+    "expires_at": "2026-12-20T12:29:06Z"
+  },
+  "local": {
+    "sdk_archive_bytes": 863153553,
+    "sdk_archive_sha256": "0bdeb2cd1da2f78d28bba8cd5d7043c789529081725594a7ed1ee44f5c0d309a",
+    "python_dependencies_installed": true,
+    "scons_attempt_exit_code": 2,
+    "scons_failure": "GCC discovery returns None: ARM compiler absent",
+    "compiler_download_failure": "Official release URL redirects to release-assets.githubusercontent.com; TLS connection blocked in sandbox",
+    "artifact_download_succeeded": false,
+    "artifact_download_failure": "GitHub artifact redirects to Azure Blob storage; sandbox returned EOF"
+  },
+  "verification_boundary": "CI succeeded with a script requiring BIN and ELF output. Artifact contents have NOT been downloaded or independently inspected locally; ZIP digest is GitHub metadata, not an independently computed BIN digest.",
+  "agm_firmware_built": false,
+  "agm_bsp_verified": false,
+  "hardware_tested": false,
+  "airpods_tested": false,
+  "flashing_attempted": false
+}
