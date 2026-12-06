@@ -2,6 +2,11 @@ name: decompile-firmware
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - arena/8b1ace95-shoso
+    paths:
+      - .github/workflows/decompile-firmware.yml
 
 permissions:
   contents: read
