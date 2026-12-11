@@ -1,0 +1,596 @@
+diff --git a/src/components/ErrorBoundary.jsx b/src/components/ErrorBoundary.jsx
+new file mode 100644
+index 0000000..2f99519
+--- /dev/null
++++ b/src/components/ErrorBoundary.jsx
+@@ -0,0 +1,71 @@
++import React from 'react';
++import { setState } from '../lib/store.js';
++
++/**
++ * The last line of defence.
++ *
++ * A single bad book – an unexpected tag, a chapter the parser did not expect –
++ * used to leave the reader with a white window and no way out: no message, no
++ * button, nothing to click. The library, the reading progress and the marks
++ * live in the store and on disk, so the honest screen here is a short Hebrew
++ * explanation plus two ways forward: back to the library, or try the same
++ * screen again.
++ */
++export default class ErrorBoundary extends React.Component {
++  constructor(props) {
++    super(props);
++    this.state = { error: null };
++    this.tryAgain = this.tryAgain.bind(this);
++    this.goLibrary = this.goLibrary.bind(this);
++  }
++
++  static getDerivedStateFromError(error) {
++    return { error };
++  }
++
++  componentDidCatch(error, info) {
++    // Keep the detail in the console for a bug report, never on the screen.
++    // eslint-disable-next-line no-console
++    console.error('SHOSO Books: render error', error, info);
++  }
++
++  tryAgain() {
++    this.setState({ error: null });
++  }
++
++  goLibrary() {
++    try {
++      setState({ view: 'books', currentBookId: null, drawerOpen: false });
++    } catch {
++      /* the store itself failed – the screen is still readable */
++    }
++    this.setState({ error: null });
++  }
++
++  render() {
++    const { error } = this.state;
++    if (!error) return this.props.children;
++    return (
++      <div className="crash-screen" role="alert">
++        <div className="crash-card">
++          <h1>משהו השתבש</h1>
++          <p>
++            המסך הזה לא הצליח להיטען. הספרייה, ההתקדמות, הסימניות וההדגשות שלך שמורות —
++            אפשר לחזור לספרייה ולהמשיך מהמקום שבו היית.
++          </p>
++          {error && error.message ? (
++            <p className="crash-detail" dir="ltr">{String(error.message)}</p>
++          ) : null}
++          <div className="crash-actions">
++            <button className="btn primary large" onClick={this.goLibrary}>
++              חזרה לספרייה
++            </button>
++            <button className="btn ghost large" onClick={this.tryAgain}>
++              נסה שוב
++            </button>
++          </div>
++        </div>
++      </div>
++    );
++  }
++}
+diff --git a/src/lib/store.js b/src/lib/store.js
+index 091df03..819a1ad 100644
+--- a/src/lib/store.js
++++ b/src/lib/store.js
+@@ -592,20 +592,28 @@ export function deleteSelection() {
+   const books = state.books.filter((b) => !ids.includes(b.id));
+   const progress = { ...state.progress };
+   const bookmarks = { ...state.bookmarks };
++  const highlights = { ...state.highlights };
+   ids.forEach((id) => {
+     delete progress[id];
+     delete bookmarks[id];
++    delete highlights[id];
+   });
+   const removed = state.books.filter((b) => ids.includes(b.id)).map((b) => ({ ...b, removedAt: Date.now() }));
+   setState({
+     books,
+     progress,
+     bookmarks,
++    highlights,
+     trash: [...removed, ...state.trash].slice(0, 200),
+     favorites: state.favorites.filter((id) => !ids.includes(id)),
+     toRead: state.toRead.filter((id) => !ids.includes(id)),
+     recent: state.recent.filter((id) => !ids.includes(id)),
+     collections: state.collections.map((c) => ({ ...c, bookIds: c.bookIds.filter((id) => !ids.includes(id)) })),
++    // Removing the book that was open has to close it, exactly like the
++    // single-book delete does – otherwise the reader keeps a book that is no
++    // longer in the library.
++    currentBookId: ids.includes(state.currentBookId) ? null : state.currentBookId,
++    detailBookId: ids.includes(state.detailBookId) ? null : state.detailBookId,
+     selection: [],
+   });
+   scheduleLibrarySave();
+@@ -638,15 +646,33 @@ export function updateReader(patch) {
+   setState({ reader: { ...state.reader, ...patch } });
+ }
+ 
+-function mergeBooks(newBooks) {
++/**
++ * Add scanned books to the library.
++ *
++ * A book the reader moved to the trash has to stay there. Its file is still on
++ * disk, so every scan would otherwise "discover" it again and quietly undo the
++ * deletion – the book came back to the library while still sitting in the
++ * trash. `restoreTrashed` is for the one case where the reader asks for the
++ * file on purpose: dragging it in, or opening it from Explorer.
++ */
++function mergeBooks(newBooks, { restoreTrashed = false } = {}) {
+   const existing = new Map(state.books.map((b) => [b.id, b]));
++  const trashed = new Set(state.trash.map((b) => b.id));
++  let trash = state.trash;
+   const added = [];
+   for (const book of newBooks) {
++    if (trashed.has(book.id)) {
++      if (!restoreTrashed) continue;
++      trashed.delete(book.id);
++      trash = trash.filter((b) => b.id !== book.id);
++    }
+     if (!existing.has(book.id)) added.push(book);
+     existing.set(book.id, { ...existing.get(book.id), ...book });
+   }
+   const merged = [...existing.values()];
+-  setState({ books: merged });
++  const patch = { books: merged };
++  if (trash !== state.trash) patch.trash = trash;
++  setState(patch);
+   scheduleLibrarySave();
+   return added;
+ }
+@@ -715,7 +741,8 @@ const underFolder = (bookPath, folder) => {
+  * by one (not from a scanned folder) are never touched, and a folder that did
+  * not answer keeps its books.
+  */
+-export function reconcileBooks({ books, scanned, folders, pruneMissing = true }) {
++export function reconcileBooks({ books, scanned, folders, pruneMissing = true, trashIds = [] }) {
++  const trashed = new Set(trashIds || []);
+   const seen = new Set(scanned.map((b) => b.id));
+   const existing = new Map(books.map((b) => [b.id, b]));
+   const reachable = folders && folders.length ? folders : [];
+@@ -724,6 +751,9 @@ export function reconcileBooks({ books, scanned, folders, pruneMissing = true })
+   let added = 0;
+   const merged = [];
+   for (const book of scanned) {
++    // A book in the trash stays out of the library even though its file is
++    // still on disk: deleting it is the reader's decision, not the scan's.
++    if (trashed.has(book.id)) continue;
+     const before = existing.get(book.id);
+     if (before) merged.push({ ...before, ...book, addedAt: before.addedAt || book.addedAt });
+     else {
+@@ -739,7 +769,15 @@ export function reconcileBooks({ books, scanned, folders, pruneMissing = true })
+     && fromScanned(b)
+   )) : [];
+   const goneIds = new Set(gone.map((b) => b.id));
+-  const kept = books.filter((b) => !goneIds.has(b.id) && !fromScanned(b));
++  // Books that are not in the scan result: those outside the scanned folders,
++  // and – when the reader turned "remove missing files" off – the missing ones
++  // too. Before this, that switch was ignored: the book vanished anyway, just
++  // without a count and without going to the trash.
++  const kept = books.filter((b) => (
++    !seen.has(b.id)
++    && !goneIds.has(b.id)
++    && (!fromScanned(b) || !pruneMissing)
++  ));
+ 
+   return { books: [...merged, ...kept], added, removed: gone.length, removedIds: [...goneIds] };
+ }
+@@ -766,6 +804,7 @@ export async function rescanLibrary({ folders = null, silent = false } = {}) {
+       scanned,
+       folders: reachable,
+       pruneMissing: state.scan.pruneMissing,
++      trashIds: state.trash.map((b) => b.id),
+     });
+     const books = result.books;
+     added = result.added;
+@@ -814,7 +853,9 @@ export async function importPaths(paths) {
+   const list = (paths || []).filter(Boolean);
+   if (!list.length) return 0;
+   const scanned = (await runScan(list)).books;
+-  const added = mergeBooks(scanned);
++  // The reader handed these files over on purpose – a trashed book that is
++  // opened again comes back to the library.
++  const added = mergeBooks(scanned, { restoreTrashed: true });
+   toast(added.length ? `נוספו ${added.length} ספרים לספרייה` : 'לא נמצאו ספרים חדשים', added.length ? 'success' : 'info');
+   return added.length;
+ }
+@@ -837,7 +878,7 @@ export async function openPaths(paths) {
+     toast('הקובץ הזה אינו ספר נתמך', 'error');
+     return 0;
+   }
+-  const added = mergeBooks(scanned);
++  const added = mergeBooks(scanned, { restoreTrashed: true });
+   const target = scanned[0];
+   const inLibrary = state.books.find((b) => b.path === target.path) || target;
+   if (inLibrary?.id) {
+@@ -927,7 +968,7 @@ export async function importFiles() {
+       await importPaths(paths);
+     } else if (files.length) {
+       const scanned = await booksFromFiles(files);
+-      const added = mergeBooks(scanned);
++      const added = mergeBooks(scanned, { restoreTrashed: true });
+       toast(added.length ? `נוספו ${added.length} ספרים לספרייה` : 'לא נמצאו קבצי ספרים', added.length ? 'success' : 'info');
+     }
+   } catch (err) {
+@@ -947,7 +988,7 @@ export async function handleDrop(event) {
+     return;
+   }
+   const scanned = await booksFromFiles(files);
+-  const added = mergeBooks(scanned);
++  const added = mergeBooks(scanned, { restoreTrashed: true });
+   toast(added.length ? `נוספו ${added.length} ספרים לספרייה` : 'לא נמצאו קבצי ספרים', added.length ? 'success' : 'info');
+ }
+ 
+@@ -985,12 +1026,16 @@ export function restoreBook(bookId) {
+   if (!book) return;
+   const clean = { ...book };
+   delete clean.removedAt;
++  // A book that is already in the library (an older build could put it back
++  // there during a scan) is only taken out of the trash – restoring it twice
++  // used to leave two copies of the same book in the list.
++  const alreadyThere = state.books.some((b) => b.id === bookId);
+   setState({
+-    books: [...state.books, clean],
++    books: alreadyThere ? state.books : [...state.books, clean],
+     trash: state.trash.filter((b) => b.id !== bookId),
+   });
+   scheduleLibrarySave();
+-  toast(`"${book.title}" שוחזר לספרייה`, 'success');
++  toast(`"${book.title}" שוחזר לספרייה`, alreadyThere ? 'info' : 'success');
+ }
+ 
+ /** Permanently delete one trashed book, or empty the whole trash. */
+diff --git a/src/main.jsx b/src/main.jsx
+index 9494a09..216fd56 100644
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -1,6 +1,7 @@
+ import React from 'react';
+ import { createRoot } from 'react-dom/client';
+ import App from './components/App.jsx';
++import ErrorBoundary from './components/ErrorBoundary.jsx';
+ import { bootstrap } from './lib/store.js';
+ import './lib/fonts.js';
+ import './styles.css';
+@@ -9,7 +10,9 @@ import './styles.css';
+ // the window never shows a blank screen while the library loads.
+ createRoot(document.getElementById('root')).render(
+   <React.StrictMode>
+-    <App />
++    <ErrorBoundary>
++      <App />
++    </ErrorBoundary>
+   </React.StrictMode>,
+ );
+ 
+diff --git a/src/styles.css b/src/styles.css
+index a29c0ad..5aa9f45 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -2390,3 +2390,41 @@ kbd {
+   gap: 10px;
+   margin-top: 18px;
+ }
++
++
++/* ------------------------------------------------------------------ */
++/* Crash screen – a render error must never leave a white window      */
++/* ------------------------------------------------------------------ */
++.crash-screen {
++  min-height: 100vh;
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  padding: 32px;
++  background: var(--bg);
++  color: var(--text);
++}
++.crash-card {
++  width: 100%;
++  max-width: 520px;
++  padding: 28px 26px 24px;
++  border: 1px solid var(--line-strong);
++  border-radius: 4px;
++  background: var(--surface);
++  box-shadow: var(--shadow-lg);
++  text-align: center;
++}
++.crash-card h1 { margin: 0 0 10px; font-size: 21px; font-weight: 600; }
++.crash-card p { margin: 0; color: var(--text-2); line-height: 1.75; font-size: 14px; }
++.crash-detail {
++  margin-top: 14px !important;
++  padding: 8px 10px;
++  border-radius: 3px;
++  background: var(--surface-hi);
++  color: var(--text-3) !important;
++  font-size: 12px;
++  text-align: left;
++  direction: ltr;
++  overflow-wrap: anywhere;
++}
++.crash-actions { display: flex; gap: 10px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+diff --git a/tests/trash-import.test.jsx b/tests/trash-import.test.jsx
+new file mode 100644
+index 0000000..1e4b79a
+--- /dev/null
++++ b/tests/trash-import.test.jsx
+@@ -0,0 +1,94 @@
++import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
++
++/**
++ * The production path for "a book I deleted came back": the library is scanned
++ * again (on start-up, by a folder watcher, or by "scan now"), the file is still
++ * on disk, and the scan is only supposed to refresh what is in the library –
++ * not to undo a deletion.
++ *
++ * The desktop bridge is read when the store module loads, so this file installs
++ * a fake one first and imports the store dynamically.
++ */
++
++const book = (id) => ({
++  id,
++  path: `/books/${id}.epub`,
++  dir: '/books',
++  fileName: `${id}.epub`,
++  title: `ספר ${id}`,
++  author: 'מחבר',
++  language: 'he',
++  format: 'EPUB',
++  ext: '.epub',
++  size: 2048,
++  mtime: 1700000000000,
++  cover: null,
++  pageCount: 0,
++  chapters: 4,
++  wordCount: 2000,
++  addedAt: 1700000000000,
++  coverChecked: true,
++});
++
++let store;
++
++beforeAll(async () => {
++  window.shoso = {
++    isElectron: true,
++    info: async () => ({ desktop: true, platform: 'win32', version: '1.14.0', userData: 'C:/SHOSO' }),
++    loadState: async () => null,
++    loadLibrary: async () => null,
++    saveState: async () => true,
++    saveLibrary: async () => true,
++    // every scan finds the same file on disk
++    scan: async () => ({ books: [book('gone')], folders: ['/books'] }),
++    pickFolders: async () => ['/books'],
++    pickFiles: async () => [],
++    onScanProgress: () => () => {},
++    onLibraryChanged: () => () => {},
++    onOpenFiles: () => () => {},
++    mediaUrl: (path) => `shoso-media://local/?p=${encodeURIComponent(path)}`,
++  };
++  store = await import('../src/lib/store.js');
++});
++
++beforeEach(() => {
++  store.setState({
++    books: [book('gone')],
++    trash: [],
++    folders: [],
++    favorites: [],
++    toRead: [],
++    recent: [],
++    collections: [],
++    progress: {},
++    bookmarks: {},
++    highlights: {},
++    selection: [],
++    currentBookId: null,
++    view: 'books',
++  });
++});
++
++describe('a folder import keeps a deleted book deleted', () => {
++  it('does not add a trashed book back when its folder is scanned', async () => {
++    store.removeBook('gone');
++    expect(store.getState().books).toHaveLength(0);
++    expect(store.getState().trash.map((b) => b.id)).toEqual(['gone']);
++
++    await store.importFolders();
++
++    expect(store.getState().books).toHaveLength(0);
++    expect(store.getState().trash.map((b) => b.id)).toEqual(['gone']);
++    expect(store.getState().folders).toContain('/books');
++  });
++
++  it('does bring it back when the reader opens the file on purpose', async () => {
++    store.removeBook('gone');
++
++    await store.importPaths(['/books/gone.epub']);
++
++    expect(store.getState().books.map((b) => b.id)).toEqual(['gone']);
++    expect(store.getState().trash).toHaveLength(0);
++  });
++});
+diff --git a/tests/trash-scan.test.jsx b/tests/trash-scan.test.jsx
+new file mode 100644
+index 0000000..fbf0656
+--- /dev/null
++++ b/tests/trash-scan.test.jsx
+@@ -0,0 +1,173 @@
++import React from 'react';
++import { describe, it, expect, beforeEach, vi } from 'vitest';
++import { render, screen, fireEvent } from '@testing-library/react';
++import {
++  getState, setState, removeBook, restoreBook, reconcileBooks, deleteSelection,
++} from '../src/lib/store.js';
++import ErrorBoundary from '../src/components/ErrorBoundary.jsx';
++
++const makeBook = (id, over = {}) => ({
++  id,
++  path: `/books/${id}.epub`,
++  dir: '/books',
++  fileName: `${id}.epub`,
++  title: `ספר ${id}`,
++  author: 'מחבר בדיקה',
++  cover: null,
++  format: 'EPUB',
++  ext: '.epub',
++  size: 1024,
++  mtime: 1,
++  addedAt: 1,
++  coverChecked: true,
++  ...over,
++});
++
++const resetStore = (patch = {}) => setState({
++  books: [],
++  trash: [],
++  favorites: [],
++  toRead: [],
++  recent: [],
++  collections: [],
++  progress: {},
++  bookmarks: {},
++  highlights: {},
++  selection: [],
++  currentBookId: null,
++  detailBookId: null,
++  view: 'books',
++  scan: { onStart: true, watch: true, pruneMissing: true, folderRemoval: 'trash' },
++  ...patch,
++});
++
++beforeEach(() => resetStore());
++
++describe('the trash keeps what the reader deleted', () => {
++  it('a scan does not bring a trashed book back into the library', () => {
++    resetStore({ books: [makeBook('t1')] });
++    removeBook('t1');
++    expect(getState().books).toHaveLength(0);
++    expect(getState().trash.map((b) => b.id)).toEqual(['t1']);
++
++    const result = reconcileBooks({
++      books: getState().books,
++      scanned: [makeBook('t1')],
++      folders: ['/books'],
++      trashIds: getState().trash.map((b) => b.id),
++    });
++
++    expect(result.books).toHaveLength(0);
++    expect(result.added).toBe(0);
++    expect(getState().trash.map((b) => b.id)).toEqual(['t1']);
++  });
++
++  it('a book that is already back in the library is not duplicated by "restore"', () => {
++    resetStore({
++      books: [makeBook('r1')],
++      trash: [{ ...makeBook('r1'), removedAt: 1 }],
++    });
++    restoreBook('r1');
++    expect(getState().books.map((b) => b.id)).toEqual(['r1']);
++    expect(getState().trash).toHaveLength(0);
++  });
++
++  it('restoring still works when the book is only in the trash', () => {
++    resetStore({ books: [], trash: [{ ...makeBook('r2'), removedAt: 1 }] });
++    restoreBook('r2');
++    expect(getState().books.map((b) => b.id)).toEqual(['r2']);
++    expect(getState().trash).toHaveLength(0);
++  });
++});
++
++describe('"remove missing books" is a real switch', () => {
++  it('keeps the book when the switch is off', () => {
++    const result = reconcileBooks({
++      books: [makeBook('m1')],
++      scanned: [],
++      folders: ['/books'],
++      pruneMissing: false,
++    });
++    expect(result.books.map((b) => b.id)).toEqual(['m1']);
++    expect(result.removed).toBe(0);
++  });
++
++  it('removes the book when the switch is on', () => {
++    const result = reconcileBooks({
++      books: [makeBook('m2')],
++      scanned: [],
++      folders: ['/books'],
++      pruneMissing: true,
++    });
++    expect(result.books).toHaveLength(0);
++    expect(result.removed).toBe(1);
++  });
++
++  it('still adds new files and keeps books that live outside scanned folders', () => {
++    const manual = makeBook('manual', { path: 'C:/Manual/one.epub', dir: 'C:/Manual' });
++    const result = reconcileBooks({
++      books: [manual],
++      scanned: [makeBook('new')],
++      folders: ['/books'],
++    });
++    expect(result.books.map((b) => b.id).sort()).toEqual(['manual', 'new']);
++    expect(result.added).toBe(1);
++  });
++});
++
++describe('deleting several books leaves nothing behind', () => {
++  it('clears highlights, closes the open book and moves it to the trash', () => {
++    resetStore({
++      books: [makeBook('s1'), makeBook('s2')],
++      progress: { s1: { percent: 40 } },
++      bookmarks: { s1: [{ id: 'bm-1' }] },
++      highlights: { s1: [{ id: 'hl-1', quote: 'קטע' }] },
++      selection: ['s1'],
++      currentBookId: 's1',
++      detailBookId: 's1',
++      view: 'reader',
++    });
++
++    deleteSelection();
++
++    expect(getState().books.map((b) => b.id)).toEqual(['s2']);
++    expect(getState().highlights).toEqual({});
++    expect(getState().bookmarks).toEqual({});
++    expect(getState().progress).toEqual({});
++    expect(getState().currentBookId).toBeNull();
++    expect(getState().detailBookId).toBeNull();
++    expect(getState().trash.map((b) => b.id)).toEqual(['s1']);
++    expect(getState().selection).toEqual([]);
++  });
++});
++
++describe('a crash is explained instead of a white window', () => {
++  function Boom() {
++    throw new Error('boom');
++  }
++
++  it('renders a Hebrew recovery screen and can go back to the library', () => {
++    resetStore({ view: 'reader' });
++    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
++    render(
++      <ErrorBoundary>
++        <Boom />
++      </ErrorBoundary>,
++    );
++
++    expect(screen.getByText('משהו השתבש')).toBeTruthy();
++    fireEvent.click(screen.getByText('חזרה לספרייה'));
++    expect(getState().view).toBe('books');
++    expect(getState().currentBookId).toBeNull();
++    spy.mockRestore();
++  });
++
++  it('renders its children when nothing is wrong', () => {
++    render(
++      <ErrorBoundary>
++        <p>תוכן הספרייה</p>
++      </ErrorBoundary>,
++    );
++    expect(screen.getByText('תוכן הספרייה')).toBeTruthy();
++  });
++});
