@@ -1,0 +1,1535 @@
+diff --git a/README.md b/README.md
+index d9267af..75e869e 100644
+--- a/README.md
++++ b/README.md
+@@ -96,25 +96,33 @@ npm run dist          # מייצר גם מתקין NSIS וגם Portable
+   10,000 ספרים ⇒ ציור ראשון ~28 מ״ש, פס גלילה 355,000px, חיפוש על כל הספרייה ~27 מ״ש.
+ - **סריקת תיקיות רקורסיבית** – EPUB, PDF, TXT, FB2, HTML/HTM, MD (זיהוי MOBI/DJVU).
+ - קריאת **מטא-דאטה מ-EPUB (OPF)** – כותרת, מחבר, שפה, עטיפה, מספר פרקים; **FB2** – כותרת, מחבר, עטיפה; **PDF** – כותרת, מחבר, מספר עמודים; **TXT** – כותרת וספירת מילים.
+-- **עטיפות ספרים** מ-EPUB/FB2 או תמונת `cover.jpg` מהתיקייה (עם מטמון ב־`%APPDATA%\SHOSO Books\covers`).
++- **עטיפות ספרים** מ-EPUB/FB2, **עמוד השער של PDF** (מרונדר מהקובץ עצמו) או תמונת `cover.jpg` מהתיקייה (עם מטמון ב־`%APPDATA%\SHOSO Books\covers`).
+ - **גרירה ושחרור** של תיקיות וקבצים מהחלון של Windows ישירות לאפליקציה.
+ - **פתיחה מ-Windows** – קובץ שנפתח דרך האפליקציה (לחיצה כפולה / „פתח עם“) נכנס לספרייה
+   ונפתח לקריאה. בהתקנה נרשמים epub · fb2 · mobi · azw3 · pdf; Windows 10/11 מחייב את
+   המשתמש לבחור את ברירת המחדל פעם אחת, ולכן יש בהגדרות כפתור שמפתח את המסך הזה.
+ - **שליטה בסריקה ובהסרה** (הגדרות): סריקה אוטומטית בהפעלה, מעקב תיקיות, הסרת ספרים
+   שנעלמו, והאם הסרת תיקייה מעבירה את ספריה לאשפה או משאירה אותם בספרייה.
++- **פעולות שאי אפשר לבטל שואלות קודם** – ריקון האשפה, מחיקה לצמיתות של ספר והסרת
++  תיקייה שלמה מבקשים אישור, עם מספר הספרים שיושפעו.
+ - תצוגות: בית (המשך קריאה + סטטיסטיקות), ספרייה, **ספר אקראי**, מחברים, פורמטים, תיקיות, מועדפים, היסטוריה, מדפים (אוספים אישיים).
+ - **חיפוש חכם בעברית** – מתעלם מניקוד, תומך בכמה מילים ובאנגלית, ומסנן בזמן אמת.
+ - מיון לפי שם / מחבר / פורמט / גודל / תאריך הוספה / התקדמות; תצוגת רשת או רשימה.
+-- שמירה אוטומטית של הספרייה (`library.json`) וההגדרות (`state.json`) – בין הפעלות.
++- שמירה אוטומטית של הספרייה (`library.json`) וההגדרות (`state.json`) – בין הפעלות; הקריאה
++  של הרגע האחרון נשמרת גם כשסוגרים את החלון מיד (`flush` בסגירה).
+ 
+ ### קריאה (כמו Readera)
+ - **EPUB מלא** – פענוח OPF/NCX/Nav, תוכן עניינים, פרקים, תמונות, RTL/LTR אוטומטי.
++  כל פריט בתוכן העניינים מפוענח לפי הקובץ שהוא מצביע עליו – ולא לפי מקומו ברשימה.
+ - **PDF מלא** – רינדור עמודים עם pdf.js, זום, דפדוף, מחוון עמודים, שמירת עמוד אחרון.
+-- **TXT / FB2 / HTML / Markdown** – פיצול לפרקים, פסקאות, כותרות.
++- **TXT / FB2 / HTML / Markdown** – פיצול לפרקים, פסקאות, כותרות; ב-FB2 גם **פרקים
++  מקוננים** (חלק שמכיל פרקים) נשמרים כפרקים נפרדים עם שם החלק.
+ - **שמירת התקדמות אוטומטית** לכל ספר (פרק + גלילה / עמוד + אחוז), "המשך קריאה" בבית, סימון ספרים שהסתיימו.
+-- **סימניות** – הוספה בלחיצה אחת (B), רשימה וקפיצה לסימנייה.
+-- **חיפוש בתוך הספר** – תוצאות עם תקציר וקפיצה לפרק.
++  חזרה לספר שסיימת אינה מוחקת את הסימון ("נקראו" נשאר מדויק), והחגיגה מופיעה פעם אחת בכל סיום.
++- **סימניות** – הוספה בלחיצה אחת (B), רשימה וקפיצה לסימנייה **בדיוק למקום שבו סומנה**
++  (פרק וגלילה בקורא, עמוד ב-PDF); סימנייה במסך הספר פותחת את הספר באותה נקודה.
++- **חיפוש בתוך הספר** – תוצאות עם תקציר, מתעלם מניקוד (כמו חיפוש הספרייה), ולחיצה על
++  תוצאה מגיעה לאזור המילה בפרק ולא לתחילתו.
+ - **הקראת טקסט (TTS)** – הקראת הפרק הנוכחי בעברית/אנגלית עם מהירות 0.75x–2x.
+ - **הדגשות** – סימון קטע בטקסט פותח סרגל צף עם 4 צבעים (צהוב/ירוק/תכלת/ורוד) והעתקה;
+   ההדגשות נשמרות לפי הספר, מופיעות ברשימה עם קפיצה לפרק, ולחיצה על הדגשה מסירה אותה.
+@@ -246,9 +254,10 @@ build/            אייקונים ל-Windows
+ npm test
+ ```
+ 
+-38 בדיקות אוטומטיות (Vitest + Testing Library) מכסות: פענוח TXT/FB2/HTML/Markdown/EPUB,
+-זיהוי כיוון RTL/LTR, חיפוש עברי עם ניקוד, חיפוש בתוך ספר, סינון ומיון ספרייה,
+-מועדפים ומדפים, התקדמות קריאה וסימניות, ניווט בכל המסכים, והפקת ספרי הדמו.
++187 בדיקות אוטומטיות (Vitest + Testing Library) מכסות: פענוח TXT/FB2/HTML/Markdown/EPUB,
++זיהוי כיוון RTL/LTR, חיפוש עברי עם ניקוד, חיפוש בתוך ספר, מיפוי תוכן עניינים לפרקים,
++סינון ומיון ספרייה, מועדפים ומדפים, התקדמות קריאה וסימניות, אשפה ומחיקה, ניווט בכל
++המסכים, שמירה בסגירה, והפקת ספרי הדמו.
+ 
+ ## הרצת מצב דמו בדפדפן
+ 
+diff --git a/src/components/BookCard.jsx b/src/components/BookCard.jsx
+index b40b04c..36c228c 100644
+--- a/src/components/BookCard.jsx
++++ b/src/components/BookCard.jsx
+@@ -1,4 +1,4 @@
+-import React, { useRef, useState } from 'react';
++import React, { useEffect, useRef, useState } from 'react';
+ import {
+   useStore, openBookFrom, toggleFavorite, toggleToRead, toggleHaveRead,
+   setView, removeBook, toggleSelect, openBookDetails,
+@@ -37,6 +37,9 @@ function BookCard({ book, from = 'books' }) {
+      already selected) picks the book for a multi-book action. */
+   const longPress = useRef(null);
+   const swallowed = useRef(false);
++  // A press that started on this card must not toggle a book after the screen
++  // it belonged to is gone.
++  useEffect(() => () => clearTimeout(longPress.current), []);
+ 
+   const onPointerDown = () => {
+     clearTimeout(longPress.current);
+@@ -161,6 +164,9 @@ function BookTile({ book, from = 'books', size = 'md' }) {
+   const percent = Math.round(progress?.percent || 0);
+   const longPress = useRef(null);
+   const swallowed = useRef(false);
++  // A press that started on this card must not toggle a book after the screen
++  // it belonged to is gone.
++  useEffect(() => () => clearTimeout(longPress.current), []);
+   return (
+     <button
+       className={`book-tile tile-${size}${selected ? ' selected' : ''}`}
+diff --git a/src/components/BookList.jsx b/src/components/BookList.jsx
+index 8dfc1d4..14f854f 100644
+--- a/src/components/BookList.jsx
++++ b/src/components/BookList.jsx
+@@ -1,4 +1,4 @@
+-import React, { memo, useRef } from 'react';
++import React, { memo, useEffect, useRef } from 'react';
+ import { useStore } from '../lib/store.js';
+ import BookCard, { BookTile } from './BookCard.jsx';
+ import VirtualGrid from './VirtualGrid.jsx';
+@@ -23,6 +23,7 @@ function BookBriefBase({ book, from }) {
+   const percent = Math.round(progress?.percent || 0);
+   const longPress = useRef(null);
+   const swallowed = useRef(false);
++  useEffect(() => () => clearTimeout(longPress.current), []);
+   return (
+     <button
+       className={`brief-row${selected ? ' selected' : ''}`}
+diff --git a/src/components/Reader.jsx b/src/components/Reader.jsx
+index b692c34..1d2905e 100644
+--- a/src/components/Reader.jsx
++++ b/src/components/Reader.jsx
+@@ -7,7 +7,9 @@ import {
+ import { readBookBuffer, isDesktop } from '../lib/platform.js';
+ import { coverageLabel } from '../lib/fontcoverage.js';
+ import SeekBar from './SeekBar.jsx';
+-import { parseBookBuffer, searchChapters, renderPdfPage, loadPdf, DETECTED_ONLY_EXT, extOf } from '../lib/parsers.js';
++import {
++  parseBookBuffer, searchChapters, renderPdfPage, loadPdf, mapTocToChapters, DETECTED_ONLY_EXT, extOf,
++} from '../lib/parsers.js';
+ import { COLOR_MODES } from '../lib/store.js';
+ import { useFullscreen, toggleFullscreen, exitFullscreen, isFullscreen } from '../lib/fullscreen.js';
+ import {
+@@ -77,6 +79,9 @@ export default function Reader() {
+   const pdfDocRef = useRef(null);
+   const saveTimer = useRef(null);
+   const readingStart = useRef(Date.now());
++  // "סיימת לקרוא" is celebrated once per visit – not on every flip back and
++  // forth over the last page.
++  const celebrated = useRef(false);
+   const uiTimer = useRef(null);
+ 
+   /* ---------- scrolling that also works without Element.scrollBy ---------- */
+@@ -119,6 +124,7 @@ export default function Reader() {
+           if (cancelled) return;
+           pdfDocRef.current = loaded.pdf;
+           const saved = getState().progress[book.id];
++          celebrated.current = Boolean(saved?.finished || (saved?.percent || 0) >= 100);
+           setPdfPage(saved?.page || 1);
+           setParsed({
+             format: 'PDF',
+@@ -133,6 +139,7 @@ export default function Reader() {
+           if (cancelled) return;
+           pdfDocRef.current = null;
+           const saved = getState().progress[book.id];
++          celebrated.current = Boolean(saved?.finished || (saved?.percent || 0) >= 100);
+           setCurrentChapter(saved?.chapter || 0);
+           setPercent(saved?.percent || 0);
+           setParsed(result);
+@@ -143,7 +150,12 @@ export default function Reader() {
+         if (!cancelled) setLoading(false);
+       }
+     })();
+-    return () => { cancelled = true; };
++    return () => {
++      cancelled = true;
++      // A closed book must release its PDF document, not keep it for the session.
++      try { pdfDocRef.current?.destroy?.(); } catch { /* nothing to free */ }
++      pdfDocRef.current = null;
++    };
+   }, [book?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+ 
+   /* ---------- restore scroll position ---------- */
+@@ -167,16 +179,26 @@ export default function Reader() {
+   }, [parsed, positioned]);
+ 
+   /* ---------- PDF rendering ---------- */
++  const pdfRender = useRef(null);
+   useEffect(() => {
+-    if (!parsed || parsed.format !== 'PDF' || !pdfDocRef.current || !pdfCanvasRef.current) return;
+-    let cancelled = false;
+-    renderPdfPage(pdfDocRef.current, pdfPage, pdfCanvasRef.current, pdfZoom).catch(() => {});
++    if (!parsed || parsed.format !== 'PDF' || !pdfDocRef.current || !pdfCanvasRef.current) return undefined;
++    // A fast page turn must cancel the draw that is still running: pdf.js
++    // refuses a second render on the same canvas and the page stayed blank.
++    renderPdfPage(pdfDocRef.current, pdfPage, pdfCanvasRef.current, pdfZoom, (task) => {
++      pdfRender.current = task;
++    }).catch(() => {});
+     const pct = Math.round((pdfPage / parsed.pageCount) * 100);
+     setPercent(pct);
++    const done = pct >= 100;
+     saveTimer.current = setTimeout(() => {
+-      saveProgress(book.id, { page: pdfPage, percent: pct, finished: pct >= 100 });
++      saveProgress(book.id, { page: pdfPage, percent: pct, ...(done ? { finished: true } : {}) });
++      if (done && !celebrated.current) { celebrated.current = true; markFinished(book.id); }
+     }, 500);
+-    return () => { cancelled = true; clearTimeout(saveTimer.current); };
++    return () => {
++      clearTimeout(saveTimer.current);
++      try { pdfRender.current?.cancel?.(); } catch { /* already finished */ }
++      pdfRender.current = null;
++    };
+   }, [parsed?.format, pdfPage, pdfZoom]); // eslint-disable-line react-hooks/exhaustive-deps
+ 
+   /* ---------- page count (Readera's "3 מתוך 12") ---------- */
+@@ -289,15 +311,18 @@ export default function Reader() {
+     setCurrentChapter(idx);
+     clearTimeout(saveTimer.current);
+     saveTimer.current = setTimeout(() => {
++      // `finished` is only ever written, never cleared: scrolling back into a
++      // book you already read must not take it out of "נקראו".
++      const done = pct >= 99;
+       saveProgress(book.id, {
+         chapter: idx,
+         percent: pct,
+         page: pageIdx + 1,
+         totalPages: total,
+         totalChapters: parsed?.chapters?.length || 0,
+-        finished: pct >= 99,
++        ...(done ? { finished: true } : {}),
+       });
+-      if (pct >= 99) markFinished(book.id);
++      if (done && !celebrated.current) { celebrated.current = true; markFinished(book.id); }
+     }, 600);
+   }, [paged, pageIdx, pageTotal, pageWidth, book?.id, parsed]);
+ 
+@@ -401,14 +426,15 @@ export default function Reader() {
+     });
+     clearTimeout(saveTimer.current);
+     saveTimer.current = setTimeout(() => {
++      const done = pct >= 99;
+       saveProgress(book.id, {
+         chapter: idx,
+         scroll: el.scrollTop,
+         percent: pct,
+         totalChapters: parsed.chapters?.length || 0,
+-        finished: pct >= 99,
++        ...(done ? { finished: true } : {}),
+       });
+-      if (pct >= 99) markFinished(book.id);
++      if (done && !celebrated.current) { celebrated.current = true; markFinished(book.id); }
+     }, 600);
+   }, [parsed, book?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+ 
+@@ -537,6 +563,50 @@ export default function Reader() {
+     }
+   }, [parsed, readerSettings.mode]);
+ 
++  /**
++   * Move to a saved spot: the chapter, then the scroll offset inside it. The
++   * bookmarks list uses it so a mark really is a mark, and so does a search
++   * result, which brings its own offset.
++   */
++  const jumpToMark = useCallback((chapter = 0, scroll = 0, page = 0) => {
++    setPanel(null);
++    if (isPdf) {
++      if (page) setPdfPage(page);
++      return;
++    }
++    goChapter(chapter);
++    if (scroll > 0) {
++      setTimeout(() => {
++        if (scrollRef.current) scrollToTop(scrollRef.current, scroll, false);
++      }, 60);
++    }
++  }, [goChapter, isPdf]);
++
++  /** A search hit: the chapter, then roughly the word's place inside it. */
++  const jumpToResult = useCallback((result) => {
++    if (!result) return;
++    const chapter = parsed?.chapters?.[result.chapterIndex];
++    if (!chapter) return;
++    // The hit is a character offset; its share of the chapter's height puts the
++    // reader next to the word instead of at the top of a 40-screen chapter.
++    const plain = stripNiqqud(String(chapter.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
++    const ratio = plain.length ? Math.min(1, Math.max(0, (result.offset || 0) / plain.length)) : 0;
++    setPanel(null);
++    goChapter(result.chapterIndex);
++    const ref = chapterRefs.current?.[result.chapterIndex];
++    if (!ref) return;
++    const target = Math.max(0, ref.offsetTop + ratio * (ref.offsetHeight || 0) - 24);
++    setTimeout(() => {
++      if (!scrollRef.current) return;
++      if (readerSettings.mode === 'paginated') {
++        const step = pageStep.current || 1;
++        setPageIdx(Math.max(0, Math.round((target - (ref.offsetTop || 0)) / step) + (pageIdx || 0)));
++        return;
++      }
++      scrollToTop(scrollRef.current, target, false);
++    }, 60);
++  }, [goChapter, parsed, readerSettings.mode, pageIdx]);
++
+   // One key, two modes: in "אופקי" it turns a page, in "אנכי" it scrolls a screen.
+   const pageScroll = useCallback((dir) => {
+     if (readerSettings.mode === 'paginated') {
+@@ -589,7 +659,12 @@ export default function Reader() {
+ 
+   const highlightSelection = useCallback((color) => {
+     if (!selection || !book?.id) return;
+-    addHighlight(book.id, { chapter: selection.chapter, quote: selection.quote, color });
++    addHighlight(book.id, {
++      chapter: selection.chapter,
++      scroll: scrollRef.current?.scrollTop || 0,
++      quote: selection.quote,
++      color,
++    });
+     window.getSelection?.().removeAllRanges();
+     setSelection(null);
+   }, [selection, book?.id]);
+@@ -777,9 +852,11 @@ export default function Reader() {
+     '--reader-max-width': `${readerSettings.maxWidth}px`,
+   };
+ 
+-  const tocItems = isPdf
+-    ? (parsed?.outline || []).map((o, i) => ({ title: o.title || `עמוד ${i + 1}`, page: o.dest ? null : i + 1 }))
+-    : (parsed?.toc || []);
++  // Every entry is matched to the chapter it names, not to its position.
++  const tocItems = useMemo(
++    () => (isPdf ? [] : mapTocToChapters(parsed?.toc, parsed?.chapters)),
++    [parsed, isPdf],
++  );
+ 
+   return (
+     <div className={`reader reader-theme-${readerSettings.theme}${readerSettings.autoScroll ? ' auto-reading' : ''}`} style={readerStyle} onMouseMove={pokeUi}>
+@@ -929,8 +1006,8 @@ export default function Reader() {
+                   tocItems.map((item, i) => (
+                     <button
+                       key={item.id || i}
+-                      className={`toc-item ${currentChapter === i ? 'active' : ''}`}
+-                      onClick={() => goChapter(i)}
++                      className={`toc-item ${currentChapter === item.index ? 'active' : ''}`}
++                      onClick={() => goChapter(item.index)}
+                     >
+                       {item.title}
+                     </button>
+@@ -953,7 +1030,7 @@ export default function Reader() {
+                 </div>
+                 <div className="search-results">
+                   {searchResults.map((r, i) => (
+-                    <button key={i} className="search-result" onClick={() => { goChapter(r.chapterIndex); setPanel(null); }}>
++                    <button key={i} className="search-result" onClick={() => jumpToResult(r)}>
+                       <strong>{r.chapterTitle}</strong>
+                       <span>{r.snippet}</span>
+                     </button>
+@@ -972,7 +1049,7 @@ export default function Reader() {
+                   <div key={h.id} className="highlight-item">
+                     <button
+                       className="highlight-main"
+-                      onClick={() => { goChapter(h.chapter || 0); setPanel(null); }}
++                      onClick={() => jumpToMark(h.chapter || 0, h.scroll || 0)}
+                     >
+                       <i className={`hl-dot dot-${h.color || 'yellow'}`} />
+                       <span>{shortQuote(h.quote)}</span>
+@@ -993,11 +1070,7 @@ export default function Reader() {
+                   <div key={bm.id} className="bookmark-item">
+                     <button
+                       className="bookmark-main"
+-                      onClick={() => {
+-                        if (isPdf) setPdfPage(bm.page || 1);
+-                        else goChapter(bm.chapter || 0);
+-                        setPanel(null);
+-                      }}
++                      onClick={() => jumpToMark(bm.chapter || 0, bm.scroll || 0, bm.page || 0)}
+                     >
+                       <strong>{bm.label}</strong>
+                       <span>{isPdf ? `עמוד ${bm.page}` : `פרק ${(bm.chapter || 0) + 1}`}</span>
+@@ -1014,7 +1087,7 @@ export default function Reader() {
+               <div className="reader-settings">
+                 <div className="rs-head">
+                   <span className="rs-head-title">הגדרות קריאה</span>
+-                  <span className="rs-head-formats">EPUB · FB2 · MOBI · DOC · DOCX · PDF · TXT</span>
++                  <span className="rs-head-formats">EPUB · FB2 · PDF · TXT · HTML · MD</span>
+                 </div>
+ 
+                 <div className="rs-block">
+diff --git a/src/lib/confirm.js b/src/lib/confirm.js
+new file mode 100644
+index 0000000..05bc8dd
+--- /dev/null
++++ b/src/lib/confirm.js
+@@ -0,0 +1,19 @@
++/**
++ * One yes/no question before an action that cannot be undone.
++ *
++ * Emptying the trash, deleting a book for good and removing a whole folder all
++ * ran on a single click. They keep using the platform's own dialog instead of a
++ * custom modal: it is the one window the user cannot mistake for the app.
++ *
++ * An environment without dialogs (tests, a stripped webview) must not block the
++ * action, so a non-boolean answer counts as "yes".
++ */
++export function confirmAction(message) {
++  if (typeof window === 'undefined' || typeof window.confirm !== 'function') return true;
++  try {
++    const answer = window.confirm(message);
++    return typeof answer === 'boolean' ? answer : true;
++  } catch {
++    return true;
++  }
++}
+diff --git a/src/lib/covers.js b/src/lib/covers.js
+index 64291cd..b96582d 100644
+--- a/src/lib/covers.js
++++ b/src/lib/covers.js
+@@ -195,16 +195,25 @@ async function fb2Cover(buffer) {
+ /* ------------------------------------------------------------------ */
+ 
+ async function pdfCover(buffer) {
+-  const pdf = await loadPdf(buffer);
+-  const page = await pdf.getPage(1);
+-  const viewport = page.getViewport({ scale: 1 });
+-  const scale = Math.min(2, 420 / viewport.width);
+-  const scaled = page.getViewport({ scale });
+-  const canvas = document.createElement('canvas');
+-  canvas.width = Math.round(scaled.width);
+-  canvas.height = Math.round(scaled.height);
+-  await page.render({ canvasContext: canvas.getContext('2d'), viewport: scaled }).promise;
+-  return canvas.toDataURL('image/jpeg', 0.8);
++  // loadPdf hands back { pdf, pageCount, title, author, outline } – the drawing
++  // surface is `pdf`, not the wrapper. Asking the wrapper for a page threw, the
++  // error was swallowed by extractCover, and every PDF kept the drawn cover.
++  const loaded = await loadPdf(buffer);
++  const pdf = loaded.pdf;
++  try {
++    const page = await pdf.getPage(1);
++    const viewport = page.getViewport({ scale: 1 });
++    const scale = Math.min(2, 420 / viewport.width);
++    const scaled = page.getViewport({ scale });
++    const canvas = document.createElement('canvas');
++    canvas.width = Math.round(scaled.width);
++    canvas.height = Math.round(scaled.height);
++    await page.render({ canvasContext: canvas.getContext('2d'), viewport: scaled }).promise;
++    return canvas.toDataURL('image/jpeg', 0.8);
++  } finally {
++    // A 200-page PDF stays in memory otherwise, once for every cover in the shelf.
++    await pdf.destroy?.();
++  }
+ }
+ 
+ /* ------------------------------------------------------------------ */
+diff --git a/src/lib/description.js b/src/lib/description.js
+index 27b5a7f..a6382d0 100644
+--- a/src/lib/description.js
++++ b/src/lib/description.js
+@@ -153,7 +153,9 @@ function fb2Description(text) {
+ 
+ async function pdfDescription(buffer) {
+   const { loadPdf } = await import('./parsers.js');
+-  const doc = await loadPdf(buffer);
++  // `loadPdf` returns a wrapper; the document itself is `pdf`.
++  const loaded = await loadPdf(buffer);
++  const doc = loaded.pdf;
+   let description = '';
+   let publisher = '';
+   let year = '';
+@@ -171,6 +173,7 @@ async function pdfDescription(buffer) {
+       description = openingExcerpt(content.items.map((i) => i.str).join(' '));
+     } catch { /* keep it empty */ }
+   }
++  try { await doc.destroy?.(); } catch { /* the reader is done with it */ }
+   return result(description, { publisher, year });
+ }
+ 
+diff --git a/src/lib/parsers.js b/src/lib/parsers.js
+index f6cf4f6..dd6c363 100644
+--- a/src/lib/parsers.js
++++ b/src/lib/parsers.js
+@@ -7,7 +7,7 @@
+  * engine – the library still lists them with a graceful message).
+  */
+ 
+-import { escapeHtml, detectDirection } from './format.js';
++import { escapeHtml, detectDirection, stripNiqqud } from './format.js';
+ import { extractBookStyles } from './bookcss.js';
+ 
+ /**
+@@ -252,6 +252,34 @@ export function parseMarkdown(buffer) {
+ /* FB2                                                                 */
+ /* ------------------------------------------------------------------ */
+ 
++/**
++ * `<section>` tree of an FB2 body: every node keeps the text that belongs to it
++ * directly (child sections are cut out), so each level can be rendered on its
++ * own without the outer section swallowing its children.
++ */
++export function sectionTree(xml) {
++  const root = { html: '', children: [] };
++  const stack = [root];
++  const re = /<section\b[^>]*>|<\/section\s*>/gi;
++  let last = 0;
++  let m;
++  while ((m = re.exec(xml)) !== null) {
++    const own = xml.slice(last, m.index);
++    if (own) stack[stack.length - 1].html += own;
++    last = m.index + m[0].length;
++    if (m[0][1] === '/') {
++      if (stack.length > 1) stack.pop();
++    } else {
++      const node = { html: '', children: [] };
++      stack[stack.length - 1].children.push(node);
++      stack.push(node);
++    }
++  }
++  const tail = xml.slice(last);
++  if (tail) stack[stack.length - 1].html += tail;
++  return root;
++}
++
+ export function parseFb2(buffer) {
+   const text = decodeText(buffer);
+   const title = (/<book-title>([\s\S]*?)<\/book-title>/i.exec(text) || [])[1]?.trim() || '';
+@@ -260,15 +288,11 @@ export function parseFb2(buffer) {
+   const author = [first, last].filter(Boolean).join(' ').trim();
+   const lang = (/<lang>([\s\S]*?)<\/lang>/i.exec(text) || [])[1]?.trim() || '';
+ 
+-  // Extract body sections
++  // Extract body sections. FB2 nests <section> inside <section>, so a flat
++  // scan loses the inner chapters and mislabels the outer one – the body is
++  // read as a tree instead and flattened back into chapters.
+   const bodyMatch = /<body[^>]*>([\s\S]*)<\/body>/i.exec(text);
+   const body = bodyMatch ? bodyMatch[1] : text;
+-  const sectionRx = /<section[^>]*>([\s\S]*?)<\/section>/gi;
+-  const sections = [];
+-  let m;
+-  while ((m = sectionRx.exec(body)) !== null) {
+-    sections.push(m[1]);
+-  }
+   // FB2 keeps every picture in a base64 <binary> block; without this the cover
+   // (an <image> on the first page) simply vanished.
+   const binaries = new Map();
+@@ -307,13 +331,22 @@ export function parseFb2(buffer) {
+     return out;
+   };
+   const chapters = [];
+-  if (sections.length) {
+-    sections.forEach((sec, i) => {
+-      const rawTitle = (/<title>([\s\S]*?)<\/title>/i.exec(sec) || [])[1]?.replace(/<[^>]+>/g, '').trim();
+-      const html = fb2ToHtml(sec);
+-      chapters.push({ id: `ch-${i}`, title: rawTitle || `פרק ${i + 1}`, html });
+-    });
+-  } else {
++  const walk = (node, ancestors) => {
++    const rawTitle = (/<title>([\s\S]*?)<\/title>/i.exec(node.html) || [])[1];
++    const own = rawTitle ? rawTitle.replace(/<[^>]+>/g, '').trim() : '';
++    // The heading becomes the chapter's own <h2>, so it is not glued to the
++    // first paragraph and an empty part does not turn into an empty chapter.
++    const body = fb2ToHtml(node.html.replace(/<title>[\s\S]*?<\/title>/gi, ''));
++    const hasText = body.replace(/<[^>]+>/g, '').trim();
++    if (hasText) {
++      const label = [...ancestors, own].filter(Boolean).join(' · ');
++      const html = own ? `<h2 class="fb2-title">${escapeHtml(own)}</h2>${body}` : body;
++      chapters.push({ id: `ch-${chapters.length}`, title: label || `פרק ${chapters.length + 1}`, html });
++    }
++    node.children.forEach((child) => walk(child, own ? [...ancestors, own] : ancestors));
++  };
++  walk(sectionTree(body), []);
++  if (!chapters.length) {
+     // Fallback: whole body as one chapter
+     chapters.push({ id: 'ch-0', title: title || 'תחילת הספר', html: fb2ToHtml(body) });
+   }
+@@ -432,9 +465,17 @@ export async function parseEpub(buffer) {
+     try {
+       const ncxXml = await zip.file(resolveHref(ncxItem.href)).async('string');
+       const ncxDoc = xmlToDoc(ncxXml);
+-      ncxDoc.querySelectorAll('navMap navLabel').forEach((label) => {
++      // <content> is a sibling of <navLabel>, not a descendant of it. Asking the
++      // whole navMap for one returned the first chapter for every entry, so the
++      // table of contents pointed at chapter 1 all the way down.
++      const contentOf = (label) => {
++        const parent = label.parentElement;
++        const sibling = [...(parent?.children || [])].find((el) => el.localName === 'content');
++        return (sibling || label.querySelector('content'))?.getAttribute('src') || '';
++      };
++      ncxDoc.querySelectorAll('navLabel').forEach((label) => {
+         const text = label.querySelector('text')?.textContent.trim();
+-        const content = label.parentElement?.querySelector('content')?.getAttribute('src') || '';
++        const content = contentOf(label);
+         if (text && content) toc.push({ href: content.split('#')[0], anchor: content.includes('#') ? content.split('#')[1] : '', title: text });
+       });
+     } catch { /* ignore */ }
+@@ -672,7 +713,7 @@ export async function loadPdf(buffer) {
+   };
+ }
+ 
+-export async function renderPdfPage(pdf, pageNum, canvas, scale = 1.5) {
++export async function renderPdfPage(pdf, pageNum, canvas, scale = 1.5, onTask) {
+   const page = await pdf.getPage(pageNum);
+   const viewport = page.getViewport({ scale });
+   const dpr = Math.min(2, window.devicePixelRatio || 1);
+@@ -682,7 +723,11 @@ export async function renderPdfPage(pdf, pageNum, canvas, scale = 1.5) {
+   canvas.style.height = `${viewport.height}px`;
+   const ctx = canvas.getContext('2d');
+   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+-  await page.render({ canvasContext: ctx, viewport }).promise;
++  // The caller gets the render task itself: a page turn must cancel the draw
++  // that is still running, or pdf.js refuses to paint on the same canvas.
++  const task = page.render({ canvasContext: ctx, viewport });
++  if (typeof onTask === 'function') onTask(task);
++  await task.promise;
+   return { width: viewport.width, height: viewport.height };
+ }
+ 
+@@ -722,28 +767,60 @@ export async function parseBookBuffer(buffer, ext) {
+   throw new Error(`פורמט לא נתמך: ${ext}`);
+ }
+ 
++/**
++ * Match a table of contents to the chapters it points at.
++ *
++ * A nav/NCX list rarely mirrors the spine exactly – front matter is skipped,
++ * entries point inside a chapter, or (in older files) several entries name the
++ * same document. The entry's file name is the reliable clue; its position is
++ * only a fallback, and a chapter that was already claimed is never claimed
++ * twice.
++ */
++export function mapTocToChapters(toc, chapters) {
++  const list = Array.isArray(toc) ? toc : [];
++  const files = Array.isArray(chapters) ? chapters : [];
++  const base = (href) => String(href || '').split('#')[0].split('/').pop().toLowerCase();
++  const byHref = new Map();
++  files.forEach((ch, i) => {
++    const key = base(ch && ch.href);
++    if (key && !byHref.has(key)) byHref.set(key, i);
++  });
++  const used = new Set();
++  return list.map((item, i) => {
++    const key = base(item && item.href);
++    const hit = key ? byHref.get(key) : undefined;
++    const fallback = Math.min(i, Math.max(0, files.length - 1));
++    const index = hit !== undefined && !used.has(hit) ? hit : fallback;
++    used.add(index);
++    return { ...item, index };
++  });
++}
++
+ /** Search chapters for query, return [{chapterIndex, snippet, matchIndex}] */
+ export function searchChapters(chapters, query) {
+   const q = String(query || '').trim();
+-  if (!q || !chapters?.length) return [];
++  // Hebrew niqqud is invisible to the reader but not to indexOf: both sides are
++  // compared without it, the same way the library search already works.
++  const needle = stripNiqqud(q).toLowerCase();
++  if (!needle || !chapters?.length) return [];
+   const results = [];
+-  const lower = q.toLowerCase();
+   chapters.forEach((ch, chapterIndex) => {
+-    const text = ch.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
++    const text = stripNiqqud(ch.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+     const hay = text.toLowerCase();
+-    let idx = hay.indexOf(lower);
++    let idx = hay.indexOf(needle);
+     let count = 0;
+     while (idx !== -1 && count < 20) {
+       const start = Math.max(0, idx - 60);
+-      const end = Math.min(text.length, idx + q.length + 60);
++      const end = Math.min(text.length, idx + needle.length + 60);
+       results.push({
+         chapterIndex,
+         chapterTitle: ch.title,
+         snippet: (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : ''),
+         offset: idx,
++        length: needle.length,
+       });
+       count += 1;
+-      idx = hay.indexOf(lower, idx + q.length);
++      idx = hay.indexOf(needle, idx + needle.length);
+     }
+   });
+   return results;
+diff --git a/src/lib/store.js b/src/lib/store.js
+index 819a1ad..ae2ca11 100644
+--- a/src/lib/store.js
++++ b/src/lib/store.js
+@@ -224,9 +224,42 @@ const serialize = () => {
+   return out;
+ };
+ 
++let saveDirty = false;
++
+ function scheduleSave() {
+   clearTimeout(saveTimer);
+-  saveTimer = setTimeout(() => savePersistedState(serialize()), 400);
++  saveDirty = true;
++  saveTimer = setTimeout(() => {
++    saveTimer = null;
++    saveDirty = false;
++    savePersistedState(serialize());
++  }, 400);
++}
++
++/**
++ * Write the state now instead of waiting for the debounce. Closing the window
++ * used to drop whatever happened in the last 400 ms – the page you were on, a
++ * bookmark you had just added.
++ */
++export function flushSave() {
++  if (!saveDirty) return;
++  clearTimeout(saveTimer);
++  saveTimer = null;
++  saveDirty = false;
++  savePersistedState(serialize());
++}
++
++/** Every way out of the app passes through here first. */
++let flushWired = false;
++function wireFlushOnClose() {
++  if (flushWired || typeof window === 'undefined') return;
++  flushWired = true;
++  const flush = () => flushSave();
++  window.addEventListener('pagehide', flush);
++  window.addEventListener('beforeunload', flush);
++  document.addEventListener('visibilitychange', () => {
++    if (document.visibilityState === 'hidden') flushSave();
++  });
+ }
+ 
+ function scheduleLibrarySave() {
+@@ -336,6 +369,7 @@ export async function bootstrap() {
+   emit();
+   await seedDemoIfEmpty();
+   followDisk();
++  wireFlushOnClose();
+   if (launch.length) await openPaths(launch).catch(() => {});
+   return state;
+ }
+@@ -1153,7 +1187,7 @@ export function toggleInCollection(collectionId, bookId) {
+ /* Highlights – a selected sentence the reader wants to keep           */
+ /* ------------------------------------------------------------------ */
+ 
+-export function addHighlight(bookId, { chapter = 0, quote = '', color = 'yellow' } = {}) {
++export function addHighlight(bookId, { chapter = 0, scroll = 0, quote = '', color = 'yellow' } = {}) {
+   const text = String(quote || '').replace(/\s+/g, ' ').trim();
+   if (!bookId || text.length < 2) return null;
+   const list = state.highlights[bookId] || [];
+@@ -1161,6 +1195,7 @@ export function addHighlight(bookId, { chapter = 0, quote = '', color = 'yellow'
+   const item = {
+     id: `hl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+     chapter,
++    scroll: Math.max(0, Number(scroll) || 0),
+     quote: text,
+     color,
+     createdAt: Date.now(),
+@@ -1183,7 +1218,34 @@ export function clearHighlights(bookId) {
+ 
+ export function openBook(bookId) {
+   const recent = [bookId, ...state.recent.filter((id) => id !== bookId)].slice(0, 50);
+-  setState({ currentBookId: bookId, recent, view: 'reader' });
++  // The screen we came from is remembered here too: closing the reader from the
++  // book page must land on the book page, not on the library (or on whichever
++  // screen happened to open a book last).
++  setState({ currentBookId: bookId, recent, returnView: state.view, view: 'reader' });
++}
++
++/**
++ * Open a book straight at a saved mark. The reader restores its position from
++ * the book's progress, so the mark is written there first and the book opens
++ * through the normal path.
++ */
++export function openBookmark(bookId, bookmark) {
++  if (!bookmark) return openBook(bookId);
++  const book = bookById(bookId);
++  const prev = state.progress[bookId] || {};
++  const chapter = Math.max(0, Number(bookmark.chapter) || 0);
++  const patch = { chapter, scroll: Math.max(0, Number(bookmark.scroll) || 0) };
++  if (bookmark.page) {
++    const page = Math.max(1, Number(bookmark.page) || 1);
++    patch.page = page;
++    const pages = Number(book?.pageCount) || 0;
++    if (pages > 1) patch.percent = Math.round(((page - 1) / (pages - 1)) * 100);
++  } else {
++    const total = Number(prev.totalChapters) || Number(book?.chapters) || 0;
++    if (total > 0) patch.percent = Math.round((chapter / total) * 100);
++  }
++  saveProgress(bookId, patch);
++  openBook(bookId);
+ }
+ 
+ export function closeBook() {
+diff --git a/src/views/BookDetail.jsx b/src/views/BookDetail.jsx
+index 9b2e8b2..affc763 100644
+--- a/src/views/BookDetail.jsx
++++ b/src/views/BookDetail.jsx
+@@ -1,6 +1,6 @@
+ import React, { useEffect, useState } from 'react';
+ import {
+-  useStore, bookById, openBook, toggleFavorite, toggleToRead, toggleHaveRead,
++  useStore, bookById, openBook, openBookmark, toggleFavorite, toggleToRead, toggleHaveRead,
+   removeBook, setView, goBack, setState, withGenres, addBookGenres, removeBookGenre,
+ } from '../lib/store.js';
+ import { formatSize, formatDate, formatRelative } from '../lib/format.js';
+@@ -221,7 +221,7 @@ export default function BookDetail() {
+               <h2 className="bd-section-title">סימניות ({bookmarks.length})</h2>
+               <div className="bd-bookmarks">
+                 {bookmarks.slice(0, 4).map((bm) => (
+-                  <button key={bm.id} className="bd-bookmark" onClick={open}>
++                  <button key={bm.id} className="bd-bookmark" onClick={() => openBookmark(book.id, bm)}>
+                     <IconBookmark size={16} />
+                     <span>{bm.label || `פרק ${(bm.chapter || 0) + 1}`}</span>
+                     {bm.createdAt ? <em>{formatRelative(bm.createdAt)}</em> : null}
+diff --git a/src/views/FoldersView.jsx b/src/views/FoldersView.jsx
+index ac5a327..34dfee8 100644
+--- a/src/views/FoldersView.jsx
++++ b/src/views/FoldersView.jsx
+@@ -1,5 +1,6 @@
+ import React from 'react';
+ import { useStore, importFolders, removeFolder, rescanLibrary } from '../lib/store.js';
++import { confirmAction } from '../lib/confirm.js';
+ import { IconFolder, IconPlus, IconTrash, IconRefresh } from '../lib/icons.jsx';
+ 
+ /** Books live under their scan folder – compare the real paths, not the labels. */
+@@ -15,6 +16,7 @@ export default function FoldersView() {
+   const folders = useStore((s) => s.folders);
+   const books = useStore((s) => s.books);
+   const scanStatus = useStore((s) => s.scanStatus);
++  const folderRemoval = useStore((s) => s.scan.folderRemoval);
+   const scanning = Boolean(scanStatus);
+ 
+   return (
+@@ -58,7 +60,12 @@ export default function FoldersView() {
+                 </div>
+                 <button
+                   className="icon-btn danger"
+-                  onClick={() => removeFolder(folder)}
++                  onClick={() => {
++                    const answer = folderRemoval === 'keep'
++                      ? `להסיר את התיקייה „${folder}”? הספרים שלה יישארו בספרייה.`
++                      : `להסיר את התיקייה „${folder}”? ${count} הספרים שלה יעברו לאשפה.`;
++                    if (confirmAction(answer)) removeFolder(folder);
++                  }}
+                   title="הסר תיקייה (הספרים שלה יעברו לאשפה)"
+                 >
+                   <IconTrash size={16} />
+diff --git a/src/views/HomeView.jsx b/src/views/HomeView.jsx
+index e6c8bb1..bf4794e 100644
+--- a/src/views/HomeView.jsx
++++ b/src/views/HomeView.jsx
+@@ -20,7 +20,7 @@ export default function HomeView() {
+         <div className="empty-icon"><IconReadingNow size={54} /></div>
+         <h2>ברוך הבא ל-SHOSO Books</h2>
+         <p>
+-          קורא ספרים שולחני כמו Readera — EPUB, PDF, FB2, TXT, DOCX ו-Markdown.
++          קורא ספרים שולחני כמו Readera — EPUB, PDF, FB2, TXT, HTML ו-Markdown.
+           הוסף תיקיות ספרים כדי להתחיל לקרוא.
+         </p>
+         <div className="empty-actions">
+diff --git a/src/views/LibraryView.jsx b/src/views/LibraryView.jsx
+index e6a02eb..b0f4540 100644
+--- a/src/views/LibraryView.jsx
++++ b/src/views/LibraryView.jsx
+@@ -25,7 +25,7 @@ export default function LibraryView() {
+         <p>
+           {query
+             ? 'נסה מילה אחרת מהשם, מהמחבר או מהפורמט.'
+-            : 'הוסף תיקיית ספרים והם ייכנסו לספרייה אוטומטית — EPUB, PDF, FB2, TXT, DOCX ו-Markdown.'}
++            : 'הוסף תיקיית ספרים והם ייכנסו לספרייה אוטומטית — EPUB, PDF, FB2, TXT, HTML ו-Markdown.'}
+         </p>
+         {!query && (
+           <div className="empty-actions">
+diff --git a/src/views/RandomView.jsx b/src/views/RandomView.jsx
+index 78028b3..14920e8 100644
+--- a/src/views/RandomView.jsx
++++ b/src/views/RandomView.jsx
+@@ -48,7 +48,8 @@ export default function RandomView() {
+   }, [progress]);
+ 
+   const pool = useMemo(() => {
+-    const hidden = new Set(trash || []);
++    // `trash` holds book objects; comparing them with `b.id` never matched.
++    const hidden = new Set((trash || []).map((b) => b && b.id));
+     const visible = (books || []).filter((b) => b && b.id && !hidden.has(b.id));
+     const unread = visible.filter((b) => !finished(b.id));
+     // Nothing left unread? Show the whole library instead of an empty deck.
+diff --git a/src/views/SettingsView.jsx b/src/views/SettingsView.jsx
+index 0b31734..66976d6 100644
+--- a/src/views/SettingsView.jsx
++++ b/src/views/SettingsView.jsx
+@@ -68,6 +68,8 @@ const modeLabel = (id) => (COLOR_MODES.find((m) => m.id === id) || COLOR_MODES[2
+ const SORT_LABEL = {
+   title: 'שם הספר', author: 'מחבר', added: 'תאריך הוספה', size: 'גודל', progress: 'התקדמות',
+ };
++/** Same keys, same order as the sort menu in the top bar. */
++const SORT_KEYS = ['title', 'author', 'added', 'size', 'progress'];
+ 
+ /** The two-step confirmation for a reset – nothing is deleted on a single click. */
+ function ResetDialog({ scope, typed, onType, onCancel, onConfirm }) {
+@@ -198,9 +200,14 @@ export default function SettingsView() {
+         />
+         <Row
+           label="מיון לפי"
+-          desc="סדר הספרים ברשימה"
+-          value={SORT_LABEL[sort.key] || 'שם הספר'}
+-          onClick={() => setSort({ key: sort.key === 'title' ? 'added' : 'title', dir: 'asc' })}
++          desc="סדר הספרים ברשימה, באותו כיוון שנבחר"
++          value={`${SORT_LABEL[sort.key] || 'שם הספר'} · ${sort.dir === 'desc' ? 'יורד' : 'עולה'}`}
++          onClick={() => {
++            // Passing through every key (and keeping the direction) – the old
++            // row flipped between two keys and silently reset the order.
++            const idx = SORT_KEYS.indexOf(sort.key);
++            setSort({ ...sort, key: SORT_KEYS[(idx + 1) % SORT_KEYS.length] });
++          }}
+         />
+         <Row
+           label="תיקיות לסריקה"
+@@ -423,7 +430,7 @@ export default function SettingsView() {
+         <Row label="SHOSO Books" desc="קורא ספרים אלקטרוניים למחשב" value={`גרסה ${appInfo.version}`} />
+         <Row label="עובד לגמרי אופליין" desc="הספרים, הספרייה וההגדרות נשארים במחשב – האפליקציה לא פונה לרשת בכלל" />
+         <Row label="עדכון לגרסה חדשה" desc="מריצים את קובץ ההתקנה החדש – הוא מחליף את הגרסה הקיימת והספרייה נשמרת" />
+-        <Row label="פורמטים נתמכים" desc="EPUB · PDF · FB2 · TXT · DOCX · MD" />
++        <Row label="פורמטים נתמכים" desc="EPUB · PDF · FB2 · TXT · HTML · MD (MOBI/DJVU מזוהים בלבד)" />
+         <Row label="מצב הרצה" desc="אפליקציית שולחן עבודה" value={appInfo.desktop ? 'Windows' : 'דפדפן'} />
+         <Row label="פרטיות" desc="הכל נשאר על המחשב שלך" />
+       </Section>
+diff --git a/src/views/TrashView.jsx b/src/views/TrashView.jsx
+index 7d2710c..2ee62dd 100644
+--- a/src/views/TrashView.jsx
++++ b/src/views/TrashView.jsx
+@@ -3,6 +3,7 @@ import { useStore, restoreBook, purgeBook } from '../lib/store.js';
+ import { formatSize } from '../lib/format.js';
+ import { IconTrash, IconRestore } from '../lib/icons.jsx';
+ import Cover from '../components/Cover.jsx';
++import { confirmAction } from '../lib/confirm.js';
+ 
+ /** Readera's "Trash" — removed books can be restored or deleted for good. */
+ export default function TrashView() {
+@@ -22,7 +23,14 @@ export default function TrashView() {
+     <div>
+       <div className="toolbar">
+         <span className="dim small">{trash.length} ספרים באשפה</span>
+-        <button className="btn ghost small danger" onClick={() => purgeBook()}>רוקן אשפה</button>
++        <button
++          className="btn ghost small danger"
++          onClick={() => {
++            if (confirmAction(`לרוקן את האשפה? ${trash.length} הספרים יימחקו לצמיתות מהאפליקציה.`)) purgeBook();
++          }}
++        >
++          רוקן אשפה
++        </button>
+       </div>
+       <div className="book-list">
+         {trash.map((book) => (
+@@ -37,7 +45,13 @@ export default function TrashView() {
+                 <button className="icon-btn" title="שחזר" onClick={() => restoreBook(book.id)}>
+                   <IconRestore size={19} />
+                 </button>
+-                <button className="icon-btn" title="מחק לצמיתות" onClick={() => purgeBook(book.id)}>
++                <button
++                  className="icon-btn"
++                  title="מחק לצמיתות"
++                  onClick={() => {
++                    if (confirmAction(`למחוק לצמיתות את „${book.title}”?`)) purgeBook(book.id);
++                  }}
++                >
+                   <IconTrash size={19} />
+                 </button>
+               </div>
+diff --git a/tests/parsers-locators.test.jsx b/tests/parsers-locators.test.jsx
+new file mode 100644
+index 0000000..688380c
+--- /dev/null
++++ b/tests/parsers-locators.test.jsx
+@@ -0,0 +1,151 @@
++import { describe, it, expect } from 'vitest';
++import JSZip from 'jszip';
++import {
++  parseFb2, parseEpub, searchChapters, mapTocToChapters, sectionTree,
++} from '../src/lib/parsers.js';
++
++const enc = (s) => new TextEncoder().encode(s).buffer;
++
++/**
++ * Finding a place inside a book: the in-book search, the table of contents and
++ * the FB2 chapter tree. These are the three places where the reader used to
++ * land somewhere other than the text the user asked for.
++ */
++
++describe('in-book search and Hebrew niqqud', () => {
++  const chapters = [
++    { id: 'ch-0', title: 'פרק א', html: '<p>שָׁלוֹם עוֹלָם, זֶה סֵפֶר מְנֻקָּד.</p>' },
++    { id: 'ch-1', title: 'פרק ב', html: '<p>בְּלִי נִקּוּד כָּאן.</p>' },
++  ];
++
++  it('finds a plain word inside vocalised text', () => {
++    const hits = searchChapters(chapters, 'שלום');
++    expect(hits).toHaveLength(1);
++    expect(hits[0].chapterIndex).toBe(0);
++    expect(hits[0].snippet).toContain('שלום');
++  });
++
++  it('still finds a vocalised query', () => {
++    expect(searchChapters(chapters, 'שָׁלוֹם')).toHaveLength(1);
++  });
++
++  it('finds a word in the second chapter too', () => {
++    expect(searchChapters(chapters, 'כאן').map((h) => h.chapterIndex)).toEqual([1]);
++  });
++
++  it('returns nothing for a word that is not there', () => {
++    expect(searchChapters(chapters, 'מילה אחרת')).toEqual([]);
++  });
++
++  it('keeps the match offset and length', () => {
++    const [hit] = searchChapters(chapters, 'עולם');
++    expect(hit.offset).toBeGreaterThan(0);
++    expect(hit.length).toBe('עולם'.length);
++  });
++});
++
++describe('table of contents -> chapters', () => {
++  const chapters = [
++    { href: 'ch1.xhtml' },
++    { href: 'ch2.xhtml' },
++    { href: 'ch3.xhtml' },
++  ];
++
++  it('follows the file each entry names, not its position', () => {
++    const toc = [{ href: 'ch2.xhtml', title: 'שני' }, { href: 'ch3.xhtml', title: 'שלישי' }];
++    expect(mapTocToChapters(toc, chapters).map((e) => e.index)).toEqual([1, 2]);
++  });
++
++  it('matches full paths and anchors by file name', () => {
++    const toc = [{ href: 'OEBPS/ch3.xhtml#part2', title: 'שלישי' }];
++    expect(mapTocToChapters(toc, chapters)[0].index).toBe(2);
++  });
++
++  it('falls back to the position for an unknown file', () => {
++    const toc = [{ href: 'cover.xhtml' }, { href: 'nope.xhtml' }];
++    expect(mapTocToChapters(toc, chapters).map((e) => e.index)).toEqual([0, 1]);
++  });
++
++  it('never maps two entries to the same chapter', () => {
++    const toc = [{ href: 'ch1.xhtml' }, { href: 'ch1.xhtml' }, { href: 'ch1.xhtml' }];
++    expect(mapTocToChapters(toc, chapters).map((e) => e.index)).toEqual([0, 1, 2]);
++  });
++
++  it('survives an empty table', () => {
++    expect(mapTocToChapters(undefined, chapters)).toEqual([]);
++  });
++});
++
++describe('EPUB table of contents (NCX)', () => {
++  const build = async (ncx) => {
++    const zip = new JSZip();
++    zip.file('mimetype', 'application/epub+zip');
++    zip.file('META-INF/container.xml', '<?xml version="1.0"?><container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>');
++    zip.file('OEBPS/content.opf', `<?xml version="1.0"?><package><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>ספר</dc:title></metadata>
++      <manifest>
++        <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
++        <item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
++        <item id="c2" href="ch2.xhtml" media-type="application/xhtml+xml"/>
++      </manifest>
++      <spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>`);
++    zip.file('OEBPS/toc.ncx', `<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap>${ncx}</navMap></ncx>`);
++    zip.file('OEBPS/ch1.xhtml', '<html><body><h1>אחד</h1><p>טקסט</p></body></html>');
++    zip.file('OEBPS/ch2.xhtml', '<html><body><h1>שניים</h1><p>טקסט</p></body></html>');
++    return parseEpub(await zip.generateAsync({ type: 'arraybuffer' }));
++  };
++
++  it('reads the <content> that belongs to each label (labels as siblings)', async () => {
++    const ncx = `<navLabel><text>פרק 1</text><content src="ch1.xhtml"/></navLabel>
++      <navLabel><text>פרק 2</text><content src="ch2.xhtml"/></navLabel>`;
++    const book = await build(ncx);
++    expect(book.toc.map((t) => t.href)).toEqual(['ch1.xhtml', 'ch2.xhtml']);
++    expect(mapTocToChapters(book.toc, book.chapters).map((e) => e.index)).toEqual([0, 1]);
++  });
++
++  it('reads a classic navPoint too', async () => {
++    const ncx = `<navPoint><navLabel><text>פרק 1</text></navLabel><content src="ch1.xhtml"/></navPoint>
++      <navPoint><navLabel><text>פרק 2</text></navLabel><content src="ch2.xhtml"/></navPoint>`;
++    const book = await build(ncx);
++    expect(book.toc.map((t) => t.href)).toEqual(['ch1.xhtml', 'ch2.xhtml']);
++  });
++});
++
++describe('FB2 nested sections', () => {
++  const fb2 = (body) => enc(`<?xml version="1.0"?><FictionBook><description><title-info><book-title>ספר</book-title></title-info></description><body>${body}</body></FictionBook>`);
++
++  it('keeps every inner chapter and inherits the part title', () => {
++    const result = parseFb2(fb2(`
++      <section><title>חלק א</title>
++        <section><title>פרק 1</title><p>אחת</p></section>
++        <section><title>פרק 2</title><p>שתיים</p></section>
++      </section>`));
++    expect(result.chapters).toHaveLength(2);
++    expect(result.chapters[0].title).toBe('חלק א · פרק 1');
++    expect(result.chapters[1].title).toBe('חלק א · פרק 2');
++    expect(result.chapters[0].html).toContain('אחת');
++    expect(result.chapters[1].html).toContain('שתיים');
++    expect(result.chapters[0].html).not.toContain('שתיים');
++  });
++
++  it('keeps a part that has its own text as a chapter of its own', () => {
++    const result = parseFb2(fb2(`
++      <section><title>פתח דבר</title><p>מילים</p>
++        <section><title>פרק 1</title><p>אחת</p></section>
++      </section>`));
++    expect(result.chapters.map((c) => c.title)).toEqual(['פתח דבר', 'פתח דבר · פרק 1']);
++  });
++
++  it('leaves a flat FB2 exactly as it was', () => {
++    const result = parseFb2(fb2('<section><title>פרק</title><p>טקסט</p></section>'));
++    expect(result.chapters).toHaveLength(1);
++    expect(result.chapters[0].title).toBe('פרק');
++  });
++
++  it('builds a tree that closes every section it opens', () => {
++    const tree = sectionTree('<section>א<section>ב</section>ג</section>ד');
++    expect(tree.children).toHaveLength(1);
++    expect(tree.children[0].html).toBe('אג');
++    expect(tree.children[0].children[0].html).toBe('ב');
++    expect(tree.html).toBe('ד');
++  });
++});
+diff --git a/tests/round2-pdf.test.jsx b/tests/round2-pdf.test.jsx
+new file mode 100644
+index 0000000..92e256e
+--- /dev/null
++++ b/tests/round2-pdf.test.jsx
+@@ -0,0 +1,113 @@
++import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
++
++/**
++ * PDF covers and descriptions.
++ *
++ * pdf.js cannot run in jsdom (it needs a worker and a real canvas), so the
++ * document is faked here: the point of the test is the shape `loadPdf` hands
++ * back – the page lives on `.pdf`, not on the wrapper. Asking the wrapper for a
++ * page threw, and the error was swallowed, so every PDF kept the drawn cover
++ * and showed no description at all.
++ */
++
++const fake = vi.hoisted(() => ({
++  doc: null,
++  calls: { getPage: 0, getMetadata: 0, destroy: 0 },
++  reset() {
++    this.calls = { getPage: 0, getMetadata: 0, destroy: 0 };
++    this.doc = null;
++  },
++}));
++
++vi.mock('../src/lib/parsers.js', async (importOriginal) => {
++  const actual = await importOriginal();
++  return {
++    ...actual,
++    loadPdf: async () => ({ pdf: fake.doc, pageCount: 3, title: 'כותרת', author: 'מחבר', outline: [] }),
++  };
++});
++
++const { extractCover } = await import('../src/lib/covers.js');
++const { describeBook } = await import('../src/lib/description.js');
++
++const makeDoc = ({ description = '', publisher = '', date = '', pageText = '' } = {}) => ({
++  getMetadata: async () => {
++    fake.calls.getMetadata += 1;
++    return { info: { Description: description, Publisher: publisher, CreationDate: date } };
++  },
++  getPage: async (n) => {
++    fake.calls.getPage += 1;
++    return {
++      getViewport: () => ({ width: 300, height: 400 }),
++      render: () => ({ promise: Promise.resolve() }),
++      getTextContent: async () => ({ items: [{ str: pageText }, { str: '' }] }),
++      pageNumber: n,
++    };
++  },
++  destroy: async () => { fake.calls.destroy += 1; },
++});
++
++beforeEach(() => {
++  fake.reset();
++  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage() {}, setTransform() {} });
++  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/jpeg;base64,U1RVQg==');
++  vi.stubGlobal('Image', class {
++    width = 300;
++    height = 400;
++    naturalWidth = 300;
++    naturalHeight = 400;
++    set src(value) {
++      this._src = value;
++      setTimeout(() => this.onload && this.onload(), 0);
++    }
++    get src() { return this._src; }
++  });
++});
++
++afterEach(() => {
++  vi.restoreAllMocks();
++  vi.unstubAllGlobals();
++});
++
++describe('a PDF cover is the first page', () => {
++  it('draws page 1 and returns the image', async () => {
++    fake.doc = makeDoc();
++    const cover = await extractCover(new ArrayBuffer(8), '.pdf');
++    expect(fake.calls.getPage).toBe(1);
++    expect(cover).toBe('data:image/jpeg;base64,U1RVQg==');
++  });
++
++  it('frees the document afterwards', async () => {
++    fake.doc = makeDoc();
++    await extractCover(new ArrayBuffer(8), '.pdf');
++    expect(fake.calls.destroy).toBe(1);
++  });
++
++  it('reports no cover instead of throwing when the file cannot be drawn', async () => {
++    fake.doc = { getPage: async () => { throw new Error('פגום'); }, destroy: async () => {} };
++    await expect(extractCover(new ArrayBuffer(8), '.pdf')).resolves.toBeNull();
++  });
++});
++
++describe('a PDF description', () => {
++  it('reads the metadata of the document', async () => {
++    fake.doc = makeDoc({ description: 'ספר על זיכרון וכתיבה.', publisher: 'הוצאת שושן', date: '2021-05-04T00:00:00Z' });
++    const info = await describeBook({
++      id: 'pdf-meta', ext: '.pdf', fileName: 'a.pdf', path: 'a.pdf', _buffer: new ArrayBuffer(8),
++    });
++    expect(fake.calls.getMetadata).toBe(1);
++    expect(info.description).toContain('זיכרון');
++    expect(info.publisher).toBe('הוצאת שושן');
++    expect(info.year).toBe('2021');
++    expect(fake.calls.destroy).toBe(1);
++  });
++
++  it('falls back to the first page’s text', async () => {
++    fake.doc = makeDoc({ pageText: 'פתיחה של הספר, מילים ראשונות שקוראים.' });
++    const info = await describeBook({
++      id: 'pdf-page', ext: '.pdf', fileName: 'b.pdf', path: 'b.pdf', _buffer: new ArrayBuffer(8),
++    });
++    expect(fake.calls.getPage).toBe(1);
++    expect(info.description).toContain('פתיחה');
++  });
++});
+diff --git a/tests/round2-store.test.jsx b/tests/round2-store.test.jsx
+new file mode 100644
+index 0000000..7e48875
+--- /dev/null
++++ b/tests/round2-store.test.jsx
+@@ -0,0 +1,163 @@
++import { describe, it, expect, beforeAll, beforeEach, vi, afterEach } from 'vitest';
++import {
++  bootstrap, setState, getState, setView, openBook, closeBook, openBookDetails,
++  openBookFrom, openBookmark, saveProgress, markFinished, haveReadBooks,
++  flushSave, bookById,
++} from '../src/lib/store.js';
++
++/**
++ * Where the reader lands, what "finished" means, and the race between the last
++ * page and closing the window.
++ */
++
++const makeBook = (i, over = {}) => ({
++  id: `b${i}`,
++  path: `C:/books/book${i}.epub`,
++  dir: 'C:/books',
++  fileName: `book${i}.epub`,
++  title: `ספר ${i}`,
++  author: 'מחבר',
++  language: 'he',
++  format: 'EPUB',
++  ext: '.epub',
++  size: 1000,
++  chapters: 10,
++  addedAt: 1700000000000 + i,
++  ...over,
++});
++
++beforeAll(async () => { await bootstrap(); });
++
++beforeEach(() => {
++  setState({
++    books: [makeBook(1), makeBook(2)],
++    favorites: [],
++    progress: {},
++    bookmarks: {},
++    highlights: {},
++    collections: [],
++    toRead: [],
++    recent: [],
++    trash: [],
++    view: 'books',
++    detailBookId: null,
++    detailReturn: 'books',
++    returnView: undefined,
++    currentBookId: null,
++    query: '',
++    sort: { key: 'title', dir: 'asc' },
++    selection: [],
++  });
++});
++
++afterEach(() => { vi.restoreAllMocks(); });
++
++describe('closing the reader', () => {
++  it('comes back to the library when the book was opened from the library', () => {
++    setView('books');
++    openBook('b1');
++    closeBook();
++    expect(getState().view).toBe('books');
++  });
++
++  it('comes back to the book page when the book was opened from it', () => {
++    setView('books');
++    openBookDetails('b1');
++    expect(getState().view).toBe('book');
++    openBook('b1');
++    closeBook();
++    expect(getState().view).toBe('book');
++  });
++
++  it('remembers a screen that is not the library', () => {
++    setView('favorites');
++    openBook('b2');
++    closeBook();
++    expect(getState().view).toBe('favorites');
++  });
++
++  it('still honours openBookFrom and its explicit screen', () => {
++    setView('favorites');
++    openBookFrom('b1', 'authors');
++    closeBook();
++    expect(getState().view).toBe('authors');
++  });
++});
++
++describe('opening at a bookmark', () => {
++  it('writes the mark into the progress and opens the reader there', () => {
++    setState({ progress: { b1: { chapter: 0, percent: 0, totalChapters: 10 } } });
++    openBookmark('b1', { chapter: 4, scroll: 900, label: 'סימנייה' });
++    const state = getState();
++    expect(state.view).toBe('reader');
++    expect(state.currentBookId).toBe('b1');
++    expect(state.progress.b1.chapter).toBe(4);
++    expect(state.progress.b1.scroll).toBe(900);
++    expect(state.progress.b1.percent).toBe(40);
++  });
++
++  it('uses the page for a PDF and keeps a sane percentage', () => {
++    setState({ books: [makeBook(3, { format: 'PDF', ext: '.pdf', pageCount: 200 })] });
++    openBookmark('b3', { page: 51 });
++    expect(getState().progress.b3.page).toBe(51);
++    expect(getState().progress.b3.percent).toBe(25);
++  });
++
++  it('falls back to a plain open without a mark', () => {
++    openBookmark('b2', null);
++    expect(getState().view).toBe('reader');
++  });
++});
++
++describe('a finished book stays finished', () => {
++  it('keeps the flag when progress drops back', () => {
++    markFinished('b1');
++    expect(haveReadBooks().map((b) => b.id)).toEqual(['b1']);
++    // this is exactly what the reader now writes while scrolling back
++    saveProgress('b1', { chapter: 1, percent: 40 });
++    const read = haveReadBooks().map((b) => b.id);
++    expect(read).toContain('b1');
++    expect(getState().progress.b1.percent).toBe(40);
++    expect(getState().progress.b1.finished).toBe(true);
++  });
++
++  it('does not invent a finished flag for a book nobody finished', () => {
++    saveProgress('b2', { percent: 55 });
++    expect(haveReadBooks()).toEqual([]);
++  });
++});
++
++describe('saving when the window closes', () => {
++  const stored = () => JSON.parse(window.localStorage.getItem('shoso.books.state.v1') || 'null');
++
++  it('writes a pending change immediately', () => {
++    setState({ theme: 'light' });
++    flushSave();
++    expect(stored().theme).toBe('light');
++  });
++
++  it('flushes when the page is hidden or unloaded', () => {
++    setState({ theme: 'dark' });
++    window.dispatchEvent(new Event('pagehide'));
++    expect(stored().theme).toBe('dark');
++    setState({ theme: 'light' });
++    document.dispatchEvent(new Event('visibilitychange'));
++    // visibilityState stays 'visible' in jsdom, so this one is a no-op by design
++    expect(stored().theme).toBe('dark');
++    setState({ theme: 'light' });
++    window.dispatchEvent(new Event('beforeunload'));
++    expect(stored().theme).toBe('light');
++  });
++
++  it('does nothing when there is nothing pending', () => {
++    flushSave();
++    expect(() => flushSave()).not.toThrow();
++  });
++});
++
++describe('book lookup after the store is reset', () => {
++  it('finds the book it was asked for', () => {
++    expect(bookById('b2').title).toBe('ספר 2');
++    expect(bookById('nope')).toBeNull();
++  });
++});
+diff --git a/tests/round2-ui.test.jsx b/tests/round2-ui.test.jsx
+new file mode 100644
+index 0000000..f0a7074
+--- /dev/null
++++ b/tests/round2-ui.test.jsx
+@@ -0,0 +1,142 @@
++import React from 'react';
++import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
++import { render, screen, fireEvent, cleanup } from '@testing-library/react';
++import TrashView from '../src/views/TrashView.jsx';
++import FoldersView from '../src/views/FoldersView.jsx';
++import RandomView from '../src/views/RandomView.jsx';
++import { confirmAction } from '../src/lib/confirm.js';
++import { bootstrap, setState, getState } from '../src/lib/store.js';
++
++/**
++ * The actions that cannot be undone, and the shelves that must never show a
++ * book the user removed.
++ */
++
++const book = (i, over = {}) => ({
++  id: `t${i}`,
++  path: `C:/books/t${i}.epub`,
++  dir: 'C:/books',
++  fileName: `t${i}.epub`,
++  title: `ספר ${i}`,
++  author: 'מחבר',
++  format: 'EPUB',
++  ext: '.epub',
++  size: 1000,
++  chapters: 3,
++  addedAt: 1,
++  ...over,
++});
++
++beforeAll(async () => { await bootstrap(); });
++
++beforeEach(() => {
++  setState({
++    books: [], trash: [], folders: [], favorites: [], progress: {}, bookmarks: {},
++    highlights: {}, collections: [], toRead: [], recent: [], query: '',
++    scan: { onStart: true, watch: true, pruneMissing: true, folderRemoval: 'trash' },
++  });
++});
++
++afterEach(() => { cleanup(); vi.restoreAllMocks(); });
++
++describe('confirmAction', () => {
++  it('asks and honours a yes', () => {
++    const spy = vi.spyOn(window, 'confirm').mockReturnValue(true);
++    expect(confirmAction('בטוח?')).toBe(true);
++    expect(spy).toHaveBeenCalledWith('בטוח?');
++  });
++
++  it('honours a no', () => {
++    vi.spyOn(window, 'confirm').mockReturnValue(false);
++    expect(confirmAction('בטוח?')).toBe(false);
++  });
++
++  it('does not block where dialogs are not implemented', () => {
++    vi.spyOn(window, 'confirm').mockReturnValue(undefined);
++    expect(confirmAction('בטוח?')).toBe(true);
++  });
++
++  it('does not block when the dialog throws', () => {
++    vi.spyOn(window, 'confirm').mockImplementation(() => { throw new Error('nope'); });
++    expect(confirmAction('בטוח?')).toBe(true);
++  });
++});
++
++describe('emptying the trash', () => {
++  it('keeps everything when the answer is no', () => {
++    setState({ trash: [book(1), book(2)] });
++    const spy = vi.spyOn(window, 'confirm').mockReturnValue(false);
++    render(<TrashView />);
++    fireEvent.click(screen.getByText('רוקן אשפה'));
++    expect(spy).toHaveBeenCalled();
++    expect(getState().trash).toHaveLength(2);
++  });
++
++  it('empties when the answer is yes', () => {
++    setState({ trash: [book(1), book(2)] });
++    vi.spyOn(window, 'confirm').mockReturnValue(true);
++    render(<TrashView />);
++    fireEvent.click(screen.getByText('רוקן אשפה'));
++    expect(getState().trash).toHaveLength(0);
++  });
++
++  it('asks before deleting one book for good', () => {
++    setState({ trash: [book(1), book(2)] });
++    const spy = vi.spyOn(window, 'confirm').mockReturnValue(false);
++    render(<TrashView />);
++    const buttons = document.querySelectorAll('.icon-btn[title="מחק לצמיתות"]');
++    fireEvent.click(buttons[0]);
++    expect(spy).toHaveBeenCalled();
++    expect(getState().trash).toHaveLength(2);
++    vi.spyOn(window, 'confirm').mockReturnValue(true);
++    fireEvent.click(document.querySelectorAll('.icon-btn[title="מחק לצמיתות"]')[0]);
++    expect(getState().trash.map((b) => b.id)).toEqual(['t2']);
++  });
++});
++
++describe('removing a scan folder', () => {
++  it('does nothing when the answer is no', () => {
++    setState({ folders: ['C:/books'], books: [book(1)] });
++    const spy = vi.spyOn(window, 'confirm').mockReturnValue(false);
++    render(<FoldersView />);
++    fireEvent.click(document.querySelector('.icon-btn.danger'));
++    expect(spy).toHaveBeenCalled();
++    expect(getState().folders).toEqual(['C:/books']);
++    expect(getState().books).toHaveLength(1);
++  });
++
++  it('removes the folder and trashes its books when the answer is yes', () => {
++    setState({ folders: ['C:/books'], books: [book(1)] });
++    vi.spyOn(window, 'confirm').mockReturnValue(true);
++    render(<FoldersView />);
++    fireEvent.click(document.querySelector('.icon-btn.danger'));
++    expect(getState().folders).toEqual([]);
++    expect(getState().books).toHaveLength(0);
++    expect(getState().trash.map((b) => b.id)).toEqual(['t1']);
++  });
++
++  it('says that the books stay when that is the setting', () => {
++    setState({
++      folders: ['C:/books'],
++      books: [book(1)],
++      scan: { onStart: true, watch: true, pruneMissing: true, folderRemoval: 'keep' },
++    });
++    const spy = vi.spyOn(window, 'confirm').mockReturnValue(true);
++    render(<b><FoldersView /></b>);
++    fireEvent.click(document.querySelector('.icon-btn.danger'));
++    expect(spy.mock.calls[0][0]).toContain('יישארו בספרייה');
++    expect(getState().books).toHaveLength(1);
++  });
++});
++
++describe('the random deck and the trash', () => {
++  it('never deals a book that is in the trash', () => {
++    const removed = book(9);
++    // A library that still holds a book which is also in the trash – exactly
++    // the state the old removal bug left behind.
++    setState({ books: [removed], trash: [removed], progress: {}, view: 'random' });
++    render(<RandomView />);
++    expect(document.querySelector('.random-card')).toBeNull();
++    expect(screen.getByText('אין ספרים שמתאימים לסינון הנוכחי.')).toBeTruthy();
++  });
++});
