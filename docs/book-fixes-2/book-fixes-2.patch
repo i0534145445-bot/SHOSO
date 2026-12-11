@@ -104,7 +104,7 @@ index 8dfc1d4..14f854f 100644
      <button
        className={`brief-row${selected ? ' selected' : ''}`}
 diff --git a/src/components/Reader.jsx b/src/components/Reader.jsx
-index b692c34..1d2905e 100644
+index b692c34..4eefe75 100644
 --- a/src/components/Reader.jsx
 +++ b/src/components/Reader.jsx
 @@ -7,7 +7,9 @@ import {
@@ -229,7 +229,21 @@ index b692c34..1d2905e 100644
      }, 600);
    }, [parsed, book?.id]); // eslint-disable-line react-hooks/exhaustive-deps
  
-@@ -537,6 +563,50 @@ export default function Reader() {
+@@ -517,7 +543,7 @@ export default function Reader() {
+   useEffect(() => () => stopTts(), [stopTts]);
+ 
+   /* ---------- navigation ---------- */
+-  const goChapter = useCallback((idx) => {
++  const goChapter = useCallback((idx, smooth = true) => {
+     if (!parsed?.chapters) return;
+     const next = Math.min(parsed.chapters.length - 1, Math.max(0, idx));
+     setCurrentChapter(next);
+@@ -533,10 +559,54 @@ export default function Reader() {
+     }
+     const ref = chapterRefs.current[next];
+     if (ref && scrollRef.current) {
+-      scrollToTop(scrollRef.current, ref.offsetTop - 12, true);
++      scrollToTop(scrollRef.current, ref.offsetTop - 12, smooth);
      }
    }, [parsed, readerSettings.mode]);
  
@@ -244,7 +258,7 @@ index b692c34..1d2905e 100644
 +      if (page) setPdfPage(page);
 +      return;
 +    }
-+    goChapter(chapter);
++    goChapter(chapter, false);
 +    if (scroll > 0) {
 +      setTimeout(() => {
 +        if (scrollRef.current) scrollToTop(scrollRef.current, scroll, false);
