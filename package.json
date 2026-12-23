@@ -1,15 +1,15 @@
 {
   "name": "shoso-books",
   "productName": "SHOSO Books",
-  "version": "1.14.1",
+  "version": "1.14.0",
   "description": "SHOSO Books - קורא ספרים שולחני לווינדוס (Windows only) - חלופה ל-Readera",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/i0534145445-bot/SHOSHO-BOOKS.git"
+    "url": "git+https://github.com/i0534145445-bot/SHOSO.git"
   },
-  "homepage": "https://github.com/i0534145445-bot/SHOSHO-BOOKS#readme",
+  "homepage": "https://github.com/i0534145445-bot/SHOSO#readme",
   "bugs": {
-    "url": "https://github.com/i0534145445-bot/SHOSHO-BOOKS/issues"
+    "url": "https://github.com/i0534145445-bot/SHOSO/issues"
   },
   "author": "SHOSO",
   "license": "MIT",
