@@ -146,6 +146,7 @@ def test_missing_file_at_startup_keeps_the_queue(window, library):
     from musicolet.db import db
     from musicolet.playback import PlaybackController
     window.controller.play_songs(ids(db))
+    assert wait_for(lambda: window.controller.engine.position() > 100)
     window.controller.persist_all()
     window.controller.stop()
     window.controller.engine.release()
