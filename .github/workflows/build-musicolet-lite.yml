@@ -38,7 +38,7 @@ jobs:
         run: python -m pytest -q --tb=short tests | Tee-Object test.log
 
       - name: Build
-        run: python build.py | Tee-Object build.log
+        run: python build.py 2>&1 | Tee-Object build.log
 
       - name: Build the installer
         run: |
