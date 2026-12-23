@@ -24,7 +24,7 @@ DROP = [
     "Qt6Pdf*.dll", "qpdf.dll",
     "Qt6Qml*.dll", "Qt6Quick*.dll", "Qt6VirtualKeyboard*.dll",
     "qtvirtualkeyboardplugin.dll",
-    "Qt6OpenGL.dll", "Qt6Svg*.dll", "qsvg*.dll",
+    "Qt6OpenGL.dll", "Qt6SvgWidgets.dll", "qsvg*.dll",
     "qt*.qm",                            # the interface has its own strings
 ]
 
