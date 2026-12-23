@@ -1,4 +1,4 @@
-start 2026-12-01T17:24:52.393Z
+start 2026-12-23T07:24:53.390Z
 goto
 loaded
 rows ready
@@ -55,7 +55,7 @@ saved 31-random-card
 random card: "הספר הישן", description 253 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
 saved 32-random-card-drag
 saved 33-random-card-next
-random swipe right: "הספר הישן" -> "על הכתיבה", saved to לקריאה: 2
+random swipe right: "הספר הישן" -> "The Library at the End of the World", saved to לקריאה: 2
 ok random card
 saved 09-authors
 ok authors
