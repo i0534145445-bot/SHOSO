@@ -10,7 +10,7 @@
 
 ## הורדה
 
-מתקין מוכן ל-Windows (וגם גרסה ניידת) נמצאים ב־**[Releases](https://github.com/i0534145445-bot/SHOSO-Books/releases/latest)**:
+מתקין מוכן ל-Windows (וגם גרסה ניידת) נמצאים ב־**[Releases](https://github.com/i0534145445-bot/SHOSHO-BOOKS/releases/latest)**:
 
 | קובץ | מה זה |
 | --- | --- |
