@@ -43,3 +43,11 @@ if (typeof window.Element !== 'undefined' && typeof window.Element.prototype.scr
     this.scrollTop = clamp(this, top);
   };
 }
+
+// …and no scrollIntoView: links inside a book scroll their target into view, so
+// the tests need to see that call happen.
+if (typeof window.Element !== 'undefined' && typeof window.Element.prototype.scrollIntoView !== 'function') {
+  window.Element.prototype.scrollIntoView = function scrollIntoView(options) {
+    this.__scrolledIntoView = options || true;
+  };
+}

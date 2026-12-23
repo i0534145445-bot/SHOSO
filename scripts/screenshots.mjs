@@ -163,6 +163,31 @@ try {
     await shot('05-reader-night');
   });
 
+  await step('links in a book', async () => {
+    // A book is HTML and may hold links. Clicking one used to navigate the whole
+    // window away from the app (a blank screen with no way back) – this clicks a
+    // real link inside the running reader and proves the app stays where it is.
+    const before = page.url();
+    await page.evaluate(() => {
+      const content = document.querySelector('.book-scroll .book-page');
+      if (!content) throw new Error('no book page to add a link to');
+      const link = document.createElement('a');
+      link.id = 'ci-link-probe';
+      link.href = 'https://example.com/shoso-link-probe';
+      link.textContent = 'קישור בדיקה';
+      link.style.cssText = 'position:absolute;top:400px;left:60px;z-index:50;color:#ff0;font-size:20px';
+      content.appendChild(link);
+    });
+    await page.locator('#ci-link-probe').click();
+    await page.waitForTimeout(900);
+    const after = page.url();
+    const stillReading = await page.locator('.book-scroll').count();
+    trace(`links: url ${before === after ? 'unchanged' : 'CHANGED to ' + after} · reader on screen ${stillReading}`);
+    if (before !== after) throw new Error('a link inside the book navigated the app away');
+    if (!stillReading) throw new Error('the reader disappeared after clicking a link');
+    await page.evaluate(() => document.getElementById('ci-link-probe')?.remove());
+  });
+
   await step('reader settings', async () => {
     await showUi();
     await clickTitle('הגדרות קריאה (A)');

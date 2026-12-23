@@ -700,7 +700,19 @@ export async function importFolders() {
 async function runScan(paths) {
   const bridge = typeof window !== 'undefined' && window.shoso;
   if (!bridge) return { books: [], folders: [] };
+  // A big folder reports thousands of files. Every report used to re-render
+  // the whole window (the store notifies every subscriber), which is what made
+  // scanning feel like a freeze. Ten updates a second is plenty for a progress
+  // line and leaves the interface responsive.
+  let lastReport = 0;
+  let lastTotal = -1;
   const onProgress = bridge.onScanProgress?.((p) => {
+    const now = Date.now();
+    const total = p.total || 0;
+    if (now - lastReport < 150 && total === lastTotal) return;
+    if (now - lastReport < 60) return;
+    lastReport = now;
+    lastTotal = total;
     setState({ scanStatus: { phase: 'scanning', done: p.done, total: p.total, file: p.file } });
   });
   try {
@@ -744,8 +756,18 @@ export function reconcileBooks({ books, scanned, folders, pruneMissing = true, t
 
   let added = 0;
   const merged = [];
+  const takenIds = new Set();
+  const takenPaths = new Set();
   for (const book of scanned) {
     if (isTrashed(book)) { seen.delete(book.id); continue; }
+    // The same file can be reported twice – two watched folders that overlap
+    // (a parent and a child), the same folder added twice with different
+    // capitalisation on Windows, or a scan that ran while another was still
+    // going. Each copy used to become another row in the library.
+    const path = flatPath(book.path);
+    if (takenIds.has(book.id) || (path && takenPaths.has(path))) continue;
+    takenIds.add(book.id);
+    if (path) takenPaths.add(path);
     const before = existing.get(book.id);
     if (before) merged.push({ ...before, ...book, addedAt: before.addedAt || book.addedAt });
     else {
@@ -763,7 +785,19 @@ export function reconcileBooks({ books, scanned, folders, pruneMissing = true, t
   const goneIds = new Set(gone.map((b) => b.id));
   const kept = books.filter((b) => !goneIds.has(b.id) && !fromScanned(b));
 
-  return { books: [...merged, ...kept], added, removed: gone.length, removedIds: [...goneIds] };
+  // A library that an older build had already duplicated is healed here too.
+  const seenIds2 = new Set();
+  const seenPaths2 = new Set();
+  const clean = [];
+  for (const book of [...merged, ...kept]) {
+    const path = flatPath(book.path);
+    if (seenIds2.has(book.id) || (path && seenPaths2.has(path))) continue;
+    seenIds2.add(book.id);
+    if (path) seenPaths2.add(path);
+    clean.push(book);
+  }
+
+  return { books: clean, added, removed: gone.length, removedIds: [...goneIds] };
 }
 
 /**
@@ -771,10 +805,38 @@ export function reconcileBooks({ books, scanned, folders, pruneMissing = true, t
  * files are refreshed, and books whose file is gone leave the library – but
  * only for folders that answered, so an unplugged drive never empties it.
  */
+let scanInFlight = null;
+let scanQueued = null;
+
+/**
+ * One scan at a time. A watched folder can report a dozen changes while the
+ * previous scan is still walking the disk; every one of them used to start its
+ * own scan, so the app spent its life scanning and the library kept changing
+ * under the reader. Extra requests are remembered as a single follow-up run.
+ */
 export async function rescanLibrary({ folders = null, silent = false } = {}) {
   if (!isDesktop) return { added: 0, removed: 0 };
   const targets = folders && folders.length ? folders : state.folders;
   if (!targets.length) return { added: 0, removed: 0 };
+  if (scanInFlight) {
+    scanQueued = { folders, silent: true };
+    return scanInFlight;
+  }
+  scanInFlight = runRescan({ folders: targets, silent });
+  try {
+    return await scanInFlight;
+  } finally {
+    scanInFlight = null;
+    const next = scanQueued;
+    scanQueued = null;
+    if (next) {
+      setTimeout(() => { rescanLibrary(next).catch(() => {}); }, 400);
+    }
+  }
+}
+
+async function runRescan({ folders, silent }) {
+  const targets = folders;
 
   setState({ scanStatus: { phase: 'scanning', done: 0, total: 0 } });
   let added = 0;

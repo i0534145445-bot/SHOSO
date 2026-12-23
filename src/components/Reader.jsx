@@ -5,6 +5,7 @@ import {
   addHighlight, removeHighlight, fontOptions, addAppFonts, removeAppFont,
 } from '../lib/store.js';
 import { readBookBuffer, isDesktop } from '../lib/platform.js';
+import { handleContentLink } from '../lib/links.js';
 import { coverageLabel } from '../lib/fontcoverage.js';
 import SeekBar from './SeekBar.jsx';
 import { parseBookBuffer, searchChapters, renderPdfPage, loadPdf, DETECTED_ONLY_EXT, extOf } from '../lib/parsers.js';
@@ -604,6 +605,8 @@ export default function Reader() {
   }, [selection]);
 
   const onContentClick = useCallback((e) => {
+    // A link inside the book must never navigate the window away from the app.
+    if (handleContentLink(e)) return;
     // A click also ends a text drag; a live selection means the bar should stay.
     const live = window.getSelection ? window.getSelection() : null;
     if (live && !live.isCollapsed) return;

@@ -707,7 +707,7 @@ function registerIpc() {
   ipcMain.handle('library:scan', async (event, payload) => {
     // Accepts the legacy shape (array of folders) and the incremental one
     // ({ folders, known }) so the renderer can skip unchanged files.
-    const folders = Array.isArray(payload) ? payload : (payload && payload.folders) || [];
+    const folders = uniqueFolders(Array.isArray(payload) ? payload : (payload && payload.folders) || []);
     const knownList = Array.isArray(payload && payload.known) ? payload.known : [];
     const known = new Map(knownList.map((b) => [b.path, b]));
 
@@ -715,8 +715,18 @@ function registerIpc() {
     const scanned = [];
     for (const folder of folders) {
       const exists = await fsp.stat(folder).catch(() => null);
-      const progress = (p) =>
-        !event.sender.isDestroyed() && event.sender.send('library:progress', { folder, ...p });
+      // Thousands of files used to mean thousands of messages and thousands of
+      // re-renders in the window. A progress line only needs a few per second.
+      let lastSent = 0;
+      const progress = (p) => {
+        const now = Date.now();
+        const done = p && Number(p.done || 0);
+        const total = p && Number(p.total || 0);
+        const finished = total > 0 && done >= total;
+        if (!finished && now - lastSent < 120) return;
+        lastSent = now;
+        if (!event.sender.isDestroyed()) event.sender.send('library:progress', { folder, ...p });
+      };
       const books = await scanFolder(folder, progress, known);
       all.push(...books);
       if (exists) scanned.push(folder);
@@ -934,8 +944,25 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }
 
+  /**
+   * A book is HTML, and book HTML has links. Clicking one used to navigate the
+   * window itself away from the app – the interface vanished and there was no
+   * way back, which looked exactly like a freeze. Navigation is now refused:
+   * web links open in the system browser, anchors stay inside the page.
+   */
+  const openOutside = (url) => {
+    if (/^(https?:|mailto:)/i.test(String(url || ''))) {
+      shell.openExternal(url).catch(() => {});
+    }
+  };
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const current = String(mainWindow.webContents.getURL() || '').split('#')[0];
+    if (String(url || '').split('#')[0] === current) return; // same page, only the hash
+    event.preventDefault();
+    openOutside(url);
+  });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('http')) shell.openExternal(url);
+    openOutside(url);
     return { action: 'deny' };
   });
 
