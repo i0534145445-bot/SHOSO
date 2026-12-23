@@ -1,0 +1,5 @@
+build/
+dist/
+DATA/
+portable.flag
+__pycache__/
