@@ -9,7 +9,8 @@ from __future__ import annotations
 import os
 import random
 import sqlite3
-from typing import Sequence
+from contextlib import contextmanager
+from typing import Iterator, Sequence
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
@@ -168,6 +169,7 @@ class PlaybackController(QObject):
         self.active = max(0, min(count - 1, int(settings["active_queue"])))
         self.repeat: str = settings["repeat"]
         self.shuffle: bool = bool(settings["shuffle"])
+        self._interrupted = False
         self._current_row: sqlite3.Row | None = None
         self._duration = 0
         self._counted = False
@@ -341,6 +343,27 @@ class PlaybackController(QObject):
         self._store_bookmark()
         self.engine.stop()
 
+    @contextmanager
+    def file_released(self, paths: Sequence[str]) -> Iterator[None]:
+        """Close the playing file while the block changes or deletes it.
+
+        Windows keeps an open file locked. Playback goes on from the same
+        spot afterwards, if the file is still there.
+        """
+        row = self._current_row
+        if row is None or row["path"] not in paths:
+            yield
+            return
+        playing, position = self.engine.is_playing(), self.engine.position()
+        self.engine.release()
+        try:
+            yield
+        finally:
+            if os.path.exists(row["path"]):
+                self.engine.load(row["path"], autoplay=playing, start_ms=position)
+            else:
+                self._interrupted = playing     # the next song takes over
+
     def next(self, user: bool = True) -> None:
         q = self.queue
         if not q.ids:
@@ -422,7 +445,8 @@ class PlaybackController(QObject):
     # -- queue editing ------------------------------------------------------
     def remove_from_queue(self, positions: Sequence[int]) -> None:
         q = self.queue
-        was_playing = self.engine.is_playing()
+        was_playing = self.engine.is_playing() or self._interrupted
+        self._interrupted = False
         hit = q.remove_at(positions)
         self.queueChanged.emit(self.active)
         if hit:

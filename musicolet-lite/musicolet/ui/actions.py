@@ -40,7 +40,7 @@ def add_to_playlist(parent: QWidget, song_ids: Sequence[int]) -> str:
     return T.added_n_playlist.format(n=len(fresh))
 
 
-def delete_files(parent: QWidget, rows: Sequence[sqlite3.Row]) -> bool:
+def delete_files(controller: Any, parent: QWidget, rows: Sequence[sqlite3.Row]) -> bool:
     names = "\n".join(os.path.basename(r["path"]) for r in rows[:10])
     if len(rows) > 10:
         names += T.delete_more.format(n=len(rows) - 10)
@@ -49,12 +49,13 @@ def delete_files(parent: QWidget, rows: Sequence[sqlite3.Row]) -> bool:
         return False
     failed = []
     removed = []
-    for row in rows:
-        try:
-            os.remove(row["path"])
-            removed.append(row["path"])
-        except OSError as exc:
-            failed.append(f"{os.path.basename(row['path'])}: {exc}")
+    with controller.file_released([row["path"] for row in rows]):
+        for row in rows:
+            try:
+                os.remove(row["path"])
+                removed.append(row["path"])
+            except OSError as exc:
+                failed.append(f"{os.path.basename(row['path'])}: {exc}")
     db.delete_paths(removed)
     if failed:
         warn(parent, T.delete_title, "\n".join(failed[:10]))
@@ -142,7 +143,7 @@ def song_context_menu(
         menu.addSeparator()
 
     def _edit() -> None:
-        dialog = TagEditorDialog(rows, parent)
+        dialog = TagEditorDialog(rows, controller, parent)
         dialog.saved.connect(on_change or host.refresh_views)
         dialog.exec()
 
@@ -156,7 +157,7 @@ def song_context_menu(
     menu.addSeparator()
 
     def _delete() -> None:
-        if delete_files(parent, rows):
+        if delete_files(controller, parent, rows):
             controller.drop_deleted_songs()
             host.refresh_views()
             if on_change:

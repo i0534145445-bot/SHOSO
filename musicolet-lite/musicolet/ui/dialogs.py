@@ -17,7 +17,7 @@ from .. import icons
 from .. import config
 from ..config import settings
 from ..db import db
-from ..playback import format_time
+from ..playback import PlaybackController, format_time
 from ..strings import T
 from ..tags import store_art, write_tags
 from ..theme import ACCENTS, PALETTES
@@ -135,8 +135,10 @@ class TagEditorDialog(Dialog):
         ("disc", T.f_disc),
     ]
 
-    def __init__(self, rows: Sequence[sqlite3.Row], parent: QWidget | None = None) -> None:
+    def __init__(self, rows: Sequence[sqlite3.Row], controller: PlaybackController,
+                 parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.controller = controller
         self.rows = list(rows)
         self.multi = len(self.rows) > 1
         self.new_art: bytes | None = None
@@ -242,11 +244,12 @@ class TagEditorDialog(Dialog):
             values["lyrics"] = self.lyrics.toPlainText()
 
         failures: list[str] = []
-        for row in self.rows:
-            try:
-                write_tags(row["path"], values, self.new_art, self.remove_art)
-            except Exception as exc:
-                failures.append(f"{os.path.basename(row['path'])}: {exc}")
+        with self.controller.file_released([row["path"] for row in self.rows]):
+            for row in self.rows:
+                try:
+                    write_tags(row["path"], values, self.new_art, self.remove_art)
+                except Exception as exc:
+                    failures.append(f"{os.path.basename(row['path'])}: {exc}")
 
         art_key = store_art(self.new_art) if self.new_art else ""
         for row in self.rows:

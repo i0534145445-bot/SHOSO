@@ -11,7 +11,8 @@ import pytest
 # The program picks its data folder at import time, so point it away first.
 _home = tempfile.mkdtemp(prefix="musicolet-test-")
 os.environ["APPDATA"] = _home
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+if sys.platform != "win32":
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 

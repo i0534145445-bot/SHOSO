@@ -471,7 +471,7 @@ class MainWindow(QMainWindow):
     def edit_tags(self, rows: Sequence[sqlite3.Row]) -> None:
         if not rows:
             return
-        dialog = TagEditorDialog(rows, self)
+        dialog = TagEditorDialog(rows, self.controller, self)
         dialog.saved.connect(self.refresh_views)
         dialog.exec()
 

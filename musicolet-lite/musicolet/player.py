@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import os
+import sys
+import time
 from typing import Any
 
-from PySide6.QtCore import QObject, QUrl, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QUrl, Signal
 from PySide6.QtMultimedia import QAudio, QAudioOutput, QMediaPlayer
 
 from .strings import T
@@ -106,3 +108,23 @@ class Engine(QObject):
     def release(self) -> None:
         self._player.stop()
         self._player.setSource(QUrl())
+        # The player closes the file from a deferred delete. Windows refuses
+        # to change or delete the file until that has happened.
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self._wait_until_free(self._path)
+
+    @staticmethod
+    def _wait_until_free(path: str) -> None:
+        if sys.platform != "win32" or not os.path.exists(path):
+            return
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.CreateFileW.restype = ctypes.c_void_p
+        for _ in range(40):
+            # Opening with no sharing succeeds only when nobody else has it.
+            handle = kernel.CreateFileW(path, 0x80000000, 0, None, 3, 0, None)
+            if handle != ctypes.c_void_p(-1).value:
+                kernel.CloseHandle(ctypes.c_void_p(handle))
+                return
+            time.sleep(0.025)
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

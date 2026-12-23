@@ -115,6 +115,33 @@ def test_queue_survives_a_deleted_song(window):
     assert db.load_queue(0)[:2] == (songs[1:], 1)
 
 
+def test_playing_file_can_be_edited_and_deleted(window, monkeypatch):
+    from musicolet.db import db
+    from musicolet.ui import actions, dialogs
+    c = window.controller
+    c.play_songs(ids(db))
+    assert wait_for(lambda: c.engine.position() > 100)
+    c.seek(9_000)
+    assert wait_for(lambda: c.engine.position() > 9_100)
+
+    warnings = []
+    for module in (actions, dialogs):
+        monkeypatch.setattr(module, "warn", lambda *a: warnings.append(a[2]))
+    monkeypatch.setattr(actions, "confirm", lambda *a, **k: True)
+    row = c.current_song()
+    editor = dialogs.TagEditorDialog([row], c, window)
+    editor.inputs["title"].setText("שם חדש")
+    editor._save()
+    assert not warnings
+    assert wait_for(lambda: c.engine.is_playing() and c.engine.position() > 9_300)
+
+    assert actions.delete_files(c, window, [row])
+    c.drop_deleted_songs()
+    assert not warnings and not os.path.exists(row["path"])
+    assert len(c.queue) == 2
+    assert wait_for(lambda: c.engine.is_playing())
+
+
 def test_missing_file_at_startup_keeps_the_queue(window, library):
     from musicolet.db import db
     from musicolet.playback import PlaybackController
@@ -156,7 +183,7 @@ def test_lyrics_reach_the_editor_and_the_player(window):
     window.songs_tab.refresh()
     window.controller.play_songs([song])
     assert window.now_playing._synced == [(1000, "שלום")]
-    editor = TagEditorDialog([window.songs_tab.list.rows()[0]], window)
+    editor = TagEditorDialog([window.songs_tab.list.rows()[0]], window.controller, window)
     assert editor.lyrics.toPlainText() == "[00:01.00]שלום"
 
 
@@ -173,11 +200,18 @@ def test_old_backup_restores_without_dead_settings(window, tmp_path):
     assert settings["volume"] == 33 and settings["audio_backend"] is None
 
 
-def visible_credit(widget):
+def credit_problem(widget):
+    """What is wrong with the credit on this window; empty if nothing is."""
     from musicolet.ui.credit import CREDIT_TEXT, CreditBar
     bar = widget.findChild(CreditBar)
-    return (bar is not None and bar.isVisible() and bar.text() == CREDIT_TEXT
-            and bar.width() >= bar.fontMetrics().horizontalAdvance(CREDIT_TEXT))
+    if bar is None or not bar.isVisible() or bar.text() != CREDIT_TEXT:
+        return "missing"
+    needed = bar.fontMetrics().horizontalAdvance(CREDIT_TEXT)
+    corner = bar.mapTo(widget, bar.rect().topLeft())
+    if bar.width() < needed or not widget.rect().contains(bar.rect().translated(corner)):
+        return (f"clipped: needs {needed}, bar {bar.width()} at {corner.x()}, "
+                f"window {widget.width()}")
+    return ""
 
 
 def test_credit_is_on_every_window(window):
@@ -188,19 +222,19 @@ def test_credit_is_on_every_window(window):
     for page in range(window.stack.count()):
         window.stack.setCurrentIndex(page)
         QApplication.processEvents()
-        assert visible_credit(window)
+        assert credit_problem(window) == ""
 
     seen = []
 
     def check():
         dialog = QApplication.activeModalWidget()
-        seen.append(visible_credit(dialog))
+        seen.append(credit_problem(dialog))
         dialog.done(0)
 
     openers = [
         lambda: dialogs.ArtTapDialog(window).exec(),
         lambda: dialogs.SleepTimerDialog(window.controller, window).exec(),
-        lambda: dialogs.TagEditorDialog(rows, window).exec(),
+        lambda: dialogs.TagEditorDialog(rows, window.controller, window).exec(),
         lambda: dialogs.SongInfoDialog(rows[0], window).exec(),
         lambda: dialogs.PlaylistPicker(window).exec(),
         lambda: dialogs.SettingsDialog(window.controller, window).exec(),
@@ -212,7 +246,7 @@ def test_credit_is_on_every_window(window):
     for opener in openers:
         QTimer.singleShot(50, check)
         opener()
-    assert seen == [True] * len(openers)
+    assert seen == [""] * len(openers)
 
     exported = [v for v in vars(dialogs).values()
                 if isinstance(v, type) and issubclass(v, QDialog)
