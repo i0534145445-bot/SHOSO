@@ -262,7 +262,7 @@ def write_tags(path: str, values: dict[str, str], art: bytes | None = None,
     """Write tags to a file. `values` keys: title/artist/album/albumartist/genre/
     composer/track/disc/year/lyrics. Raises on failure."""
     ext = os.path.splitext(path)[1].lower()
-    if ext in (".mp3", ".aiff", ".aif", ".wav"):
+    if ext in (".mp3", ".aiff", ".aif", ".wav", ".dsf"):
         _write_id3(path, values, art, remove_art)
     elif ext in (".m4a", ".mp4", ".m4b", ".aac", ".alac"):
         _write_mp4(path, values, art, remove_art)
@@ -273,10 +273,21 @@ def write_tags(path: str, values: dict[str, str], art: bytes | None = None,
 
 
 def _write_id3(path: str, v: dict[str, str], art: bytes | None, remove_art: bool) -> None:
-    try:
-        tags = ID3(path)
-    except Exception:
-        tags = ID3()
+    if path.lower().endswith(".mp3"):
+        container = None
+        try:
+            tags = ID3(path)
+        except Exception:
+            tags = ID3()
+    else:
+        # These keep ID3 in a chunk of their own; written at the start of the
+        # file, as in an MP3, it would leave a file nothing can open.
+        container = mutagen.File(path)
+        if container is None:
+            raise RuntimeError("unsupported file")
+        if container.tags is None:
+            container.add_tags()
+        tags = container.tags
     mapping = {
         "title": TIT2, "artist": TPE1, "album": TALB, "albumartist": TPE2,
         "genre": TCON, "composer": TCOM,
@@ -299,7 +310,11 @@ def _write_id3(path: str, v: dict[str, str], art: bytes | None, remove_art: bool
     elif art:
         tags.delall("APIC")
         tags.add(APIC(encoding=3, mime=_mime(art), type=3, desc="Cover", data=art))
-    tags.save(path, v2_version=3)
+    tags.update_to_v23()        # v2.3 has no TDRC: the year goes in TYER
+    if container is None:
+        tags.save(path, v2_version=3)
+    else:
+        container.save(v2_version=3)
 
 
 def _write_mp4(path: str, v: dict[str, str], art: bytes | None, remove_art: bool) -> None:
@@ -374,6 +389,9 @@ def _write_generic(path: str, v: dict[str, str]) -> None:
         "year": "date", "track": "tracknumber", "disc": "discnumber",
         "lyrics": "lyrics",
     }
+    if isinstance(audio, ASF):
+        mapping = {key: names[3] for key, names in _TAG_MAP.items()}
+        mapping.update(year=mapping.pop("date"), lyrics="WM/Lyrics")
     for key, field in mapping.items():
         if key in v and audio.tags is not None:
             try:

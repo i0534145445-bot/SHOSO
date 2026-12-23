@@ -35,10 +35,10 @@ jobs:
       - run: pip install -r requirements.txt pyinstaller pytest pillow
 
       - name: Test
-        run: python -m pytest -q tests
+        run: python -m pytest -q --tb=short tests | Tee-Object test.log
 
       - name: Build
-        run: python build.py
+        run: python build.py | Tee-Object build.log
 
       - name: Build the installer
         run: |
@@ -46,12 +46,24 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
           & $iscc /Qp installer.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Get-ChildItem dist\*.exe | Format-List Name, Length
+          Get-ChildItem dist\*.exe | Format-List Name, Length | Out-String | Tee-Object setup.log
 
       - name: Install it and play a song
         run: |
           Start-Process dist\MusicoletLite-Setup.exe -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$env:RUNNER_TEMP\app"
-          python tests\check_installed.py "$env:RUNNER_TEMP\app\MusicoletLite.exe" screenshot.png
+          python tests\check_installed.py "$env:RUNNER_TEMP\app\MusicoletLite.exe" screenshot.png 2>&1 | Tee-Object check.log
+
+      - name: Summary
+        if: always()
+        run: |
+          foreach ($log in 'test.log', 'build.log', 'setup.log', 'check.log') {
+            if (Test-Path $log) {
+              $text = (Get-Content $log -Raw -Encoding utf8).Trim()
+              $text = $text.Substring([Math]::Max(0, $text.Length - 3500))
+              $text = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+              Write-Output "::notice title=$log::$text"
+            }
+          }
 
       - uses: actions/upload-artifact@v4
         if: always()

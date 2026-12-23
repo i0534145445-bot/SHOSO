@@ -2,6 +2,7 @@
 import os
 import shutil
 import time
+import wave
 
 import pytest
 from PySide6.QtCore import QTimer
@@ -217,6 +218,18 @@ def test_credit_is_on_every_window(window):
                 if isinstance(v, type) and issubclass(v, QDialog)
                 and v.__module__ == dialogs.__name__]
     assert exported and all(issubclass(v, credit.Dialog) for v in exported)
+
+
+def test_wav_survives_a_tag_edit(library):
+    from musicolet.tags import read_song, write_tags
+    path = str(next(library.root.rglob("שיר 1.wav")))
+    with wave.open(path) as fh:
+        sound = fh.readframes(fh.getnframes())
+    write_tags(path, {"title": "חדש", "artist": "אמן", "year": "1999"})
+    with wave.open(path) as fh:
+        assert fh.readframes(fh.getnframes()) == sound
+    song = read_song(path)
+    assert (song["title"], song["artist"], song["year"]) == ("חדש", "אמן", 1999)
 
 
 def test_no_network_code():
