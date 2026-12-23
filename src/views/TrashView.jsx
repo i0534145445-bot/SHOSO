@@ -13,7 +13,10 @@ export default function TrashView() {
       <div className="empty-state">
         <div className="empty-icon"><IconTrash size={52} /></div>
         <h2>האשפה ריקה</h2>
-        <p>ספרים שתסיר מהספרייה יופיעו כאן וניתן יהיה לשחזר אותם.</p>
+        <p>
+          ספרים שתסיר מהספרייה יופיעו כאן וניתן יהיה לשחזר אותם — כולל מקום הקריאה,
+          הסימניות וההדגשות. הקבצים עצמם נשארים במחשב ולא נמחקים.
+        </p>
       </div>
     );
   }
@@ -21,8 +24,16 @@ export default function TrashView() {
   return (
     <div>
       <div className="toolbar">
-        <span className="dim small">{trash.length} ספרים באשפה</span>
-        <button className="btn ghost small danger" onClick={() => purgeBook()}>רוקן אשפה</button>
+        <span className="dim small">
+          {trash.length} ספרים באשפה · הקבצים במחשב לא נמחקו
+        </span>
+        <button
+          className="btn ghost small danger"
+          title="הרשומות יימחקו מהאפליקציה; קובצי הספרים יישארו במקומם"
+          onClick={() => purgeBook()}
+        >
+          רוקן אשפה
+        </button>
       </div>
       <div className="book-list">
         {trash.map((book) => (
@@ -37,7 +48,7 @@ export default function TrashView() {
                 <button className="icon-btn" title="שחזר" onClick={() => restoreBook(book.id)}>
                   <IconRestore size={19} />
                 </button>
-                <button className="icon-btn" title="מחק לצמיתות" onClick={() => purgeBook(book.id)}>
+                <button className="icon-btn" title="הסר לצמיתות מהספרייה (הקובץ נשאר במחשב)" onClick={() => purgeBook(book.id)}>
                   <IconTrash size={19} />
                 </button>
               </div>

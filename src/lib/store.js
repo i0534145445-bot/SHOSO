@@ -108,6 +108,7 @@ const DEFAULT_STATE = {
   toRead: [],
   recent: [],
   trash: [],
+  ignored: [], // paths the reader deleted for good – a scan must not bring them back
   progress: {}, // bookId -> { chapter, scroll, page, percent, updatedAt, finished, totalChapters, totalPages }
   bookmarks: {}, // bookId -> [{ id, chapter, scroll, page, label, createdAt }]
   highlights: {}, // bookId -> [{ id, chapter, quote, color, createdAt }]
@@ -149,7 +150,7 @@ export function subscribe(fn) {
 
 const PERSISTED = new Set([
   'folders', 'collections', 'favorites', 'toRead', 'trash', 'recent',
-  'progress', 'bookmarks', 'highlights', 'readingStats', 'view', 'theme', 'accent',
+  'ignored', 'progress', 'bookmarks', 'highlights', 'readingStats', 'view', 'theme', 'accent',
   'sidebarCollapsed', 'sort', 'layout', 'reader', 'currentBookId', 'scan', 'customGenres',
 ]);
 
@@ -213,7 +214,7 @@ export function useStore(selector = (s) => s) {
 
 const PERSIST_KEYS = [
   'folders', 'collections', 'favorites', 'toRead', 'trash', 'recent',
-  'progress', 'bookmarks', 'highlights', 'readingStats', 'view', 'theme', 'accent',
+  'trash', 'ignored', 'progress', 'bookmarks', 'highlights', 'readingStats', 'view', 'theme', 'accent',
   'sidebarCollapsed', 'sort', 'layout', 'reader', 'currentBookId', 'scan', 'customGenres',
 ];
 
@@ -266,6 +267,12 @@ export async function bootstrap() {
     }));
     if (patch.currentBookId && !ids.has(patch.currentBookId)) patch.currentBookId = null;
   }
+  // Books that an older build "deleted" but a scan put straight back sat in the
+  // library and in the trash at the same time. The one in the library wins.
+  if (Array.isArray(patch.trash) && Array.isArray(patch.books)) {
+    const alive = new Set(patch.books.map((b) => b.id));
+    patch.trash = patch.trash.filter((b) => b && !alive.has(b.id));
+  }
 
   // Defensive sanitation
   const num = (value, fallback, min, max) => {
@@ -285,7 +292,7 @@ export async function bootstrap() {
   if (!patch.sort || typeof patch.sort !== 'object' || !patch.sort.key) {
     patch.sort = { key: 'title', dir: 'asc' };
   }
-  for (const key of ['collections', 'favorites', 'toRead', 'trash', 'recent', 'folders']) {
+  for (const key of ['collections', 'favorites', 'toRead', 'trash', 'ignored', 'recent', 'folders']) {
     if (!Array.isArray(patch[key])) patch[key] = [];
   }
   if (typeof patch.progress !== 'object' || patch.progress === null) patch.progress = {};
@@ -450,7 +457,7 @@ const freshDefault = (key) => {
 };
 
 const RESET_LIBRARY_KEYS = [
-  'books', 'folders', 'collections', 'favorites', 'toRead', 'recent', 'trash',
+  'books', 'folders', 'collections', 'favorites', 'toRead', 'recent', 'trash', 'ignored',
   'progress', 'bookmarks', 'highlights', 'readingStats', 'customGenres',
   'currentBookId', 'detailBookId', 'selection', 'query',
 ];
@@ -590,22 +597,23 @@ export function deleteSelection() {
   const ids = state.selection;
   if (!ids.length) return;
   const books = state.books.filter((b) => !ids.includes(b.id));
-  const progress = { ...state.progress };
-  const bookmarks = { ...state.bookmarks };
-  ids.forEach((id) => {
-    delete progress[id];
-    delete bookmarks[id];
+  let rest = { progress: state.progress, bookmarks: state.bookmarks, highlights: state.highlights,
+    favorites: state.favorites, toRead: state.toRead, recent: state.recent, collections: state.collections };
+  const removed = [];
+  state.books.filter((b) => ids.includes(b.id)).forEach((b) => {
+    const reading = readingSnapshot(b.id, state);
+    removed.push({
+      ...b,
+      removedAt: Date.now(),
+      index: state.books.findIndex((x) => x.id === b.id),
+      ...(reading ? { reading } : {}),
+    });
+    rest = withoutBook({ ...state, ...rest }, b.id);
   });
-  const removed = state.books.filter((b) => ids.includes(b.id)).map((b) => ({ ...b, removedAt: Date.now() }));
   setState({
     books,
-    progress,
-    bookmarks,
+    ...rest,
     trash: [...removed, ...state.trash].slice(0, 200),
-    favorites: state.favorites.filter((id) => !ids.includes(id)),
-    toRead: state.toRead.filter((id) => !ids.includes(id)),
-    recent: state.recent.filter((id) => !ids.includes(id)),
-    collections: state.collections.map((c) => ({ ...c, bookIds: c.bookIds.filter((id) => !ids.includes(id)) })),
     selection: [],
   });
   scheduleLibrarySave();
@@ -638,15 +646,19 @@ export function updateReader(patch) {
   setState({ reader: { ...state.reader, ...patch } });
 }
 
-function mergeBooks(newBooks) {
+export function mergeBooks(newBooks) {
   const existing = new Map(state.books.map((b) => [b.id, b]));
   const added = [];
+  const paths = new Set();
   for (const book of newBooks) {
+    if (book.path) paths.add(flatPath(book.path));
     if (!existing.has(book.id)) added.push(book);
     existing.set(book.id, { ...existing.get(book.id), ...book });
   }
   const merged = [...existing.values()];
-  setState({ books: merged });
+  // Importing a file on purpose beats a previous "delete for good".
+  const ignored = (state.ignored || []).filter((p) => !paths.has(p));
+  setState(ignored.length === (state.ignored || []).length ? { books: merged } : { books: merged, ignored });
   scheduleLibrarySave();
   return added;
 }
@@ -715,7 +727,16 @@ const underFolder = (bookPath, folder) => {
  * by one (not from a scanned folder) are never touched, and a folder that did
  * not answer keeps its books.
  */
-export function reconcileBooks({ books, scanned, folders, pruneMissing = true }) {
+export function reconcileBooks({ books, scanned, folders, pruneMissing = true, trashed = [], ignored = [] }) {
+  // A book the reader deleted is still on disk – it lives in the trash. Without
+  // this, every scan (and every start) quietly put it back into the library.
+  const deleted = new Set(trashed.map((b) => b.id));
+  const deletedPaths = new Set(trashed.map((b) => flatPath(b.path)).filter(Boolean));
+  const goneForGood = new Set((ignored || []).map((p) => flatPath(p)).filter(Boolean));
+  const isTrashed = (book) => deleted.has(book.id)
+    || deletedPaths.has(flatPath(book.path))
+    || goneForGood.has(flatPath(book.path));
+
   const seen = new Set(scanned.map((b) => b.id));
   const existing = new Map(books.map((b) => [b.id, b]));
   const reachable = folders && folders.length ? folders : [];
@@ -724,6 +745,7 @@ export function reconcileBooks({ books, scanned, folders, pruneMissing = true })
   let added = 0;
   const merged = [];
   for (const book of scanned) {
+    if (isTrashed(book)) { seen.delete(book.id); continue; }
     const before = existing.get(book.id);
     if (before) merged.push({ ...before, ...book, addedAt: before.addedAt || book.addedAt });
     else {
@@ -766,6 +788,8 @@ export async function rescanLibrary({ folders = null, silent = false } = {}) {
       scanned,
       folders: reachable,
       pruneMissing: state.scan.pruneMissing,
+      trashed: state.trash,
+      ignored: state.ignored,
     });
     const books = result.books;
     added = result.added;
@@ -951,28 +975,63 @@ export async function handleDrop(event) {
   toast(added.length ? `נוספו ${added.length} ספרים לספרייה` : 'לא נמצאו קבצי ספרים', added.length ? 'success' : 'info');
 }
 
-export function removeBook(bookId) {
-  const book = bookById(bookId);
-  const books = state.books.filter((b) => b.id !== bookId);
-  const progress = { ...state.progress };
+/**
+ * Everything a book carries besides the file itself, kept with its trash entry
+ * so that "שחזר" brings the reader back to where they were.
+ */
+export function readingSnapshot(bookId, snapshot = state) {
+  const collections = {};
+  for (const c of snapshot.collections) {
+    if (c.bookIds.includes(bookId)) collections[c.id] = true;
+  }
+  const progress = snapshot.progress[bookId];
+  const bookmarks = snapshot.bookmarks[bookId];
+  const highlights = snapshot.highlights[bookId];
+  const favorite = snapshot.favorites.includes(bookId);
+  const toRead = snapshot.toRead.includes(bookId);
+  if (!progress && !bookmarks && !highlights && !favorite && !toRead
+    && !Object.keys(collections).length) return null;
+  return { progress, bookmarks, highlights, favorite, toRead, collections };
+}
+
+/** Pull one book out of the library's live lists, returning the leftovers. */
+function withoutBook(snapshot, bookId) {
+  const progress = { ...snapshot.progress };
   delete progress[bookId];
-  const bookmarks = { ...state.bookmarks };
+  const bookmarks = { ...snapshot.bookmarks };
   delete bookmarks[bookId];
-  const highlights = { ...state.highlights };
+  const highlights = { ...snapshot.highlights };
   delete highlights[bookId];
-  const trash = book
-    ? [{ ...book, removedAt: Date.now() }, ...state.trash.filter((b) => b.id !== bookId)].slice(0, 200)
-    : state.trash;
-  setState({
-    books,
-    trash,
-    favorites: state.favorites.filter((id) => id !== bookId),
-    toRead: state.toRead.filter((id) => id !== bookId),
-    recent: state.recent.filter((id) => id !== bookId),
-    collections: state.collections.map((c) => ({ ...c, bookIds: c.bookIds.filter((id) => id !== bookId) })),
+  return {
     progress,
     bookmarks,
     highlights,
+    favorites: snapshot.favorites.filter((id) => id !== bookId),
+    toRead: snapshot.toRead.filter((id) => id !== bookId),
+    recent: snapshot.recent.filter((id) => id !== bookId),
+    collections: snapshot.collections.map((c) => (
+      c.bookIds.includes(bookId) ? { ...c, bookIds: c.bookIds.filter((id) => id !== bookId) } : c
+    )),
+  };
+}
+
+export function removeBook(bookId) {
+  const book = bookById(bookId);
+  const reading = readingSnapshot(bookId);
+  const rest = withoutBook(state, bookId);
+  const trash = book
+    ? [{
+      ...book,
+      removedAt: Date.now(),
+      index: state.books.findIndex((b) => b.id === bookId),
+      ...(reading ? { reading } : {}),
+    }, ...state.trash.filter((b) => b.id !== bookId)].slice(0, 200)
+    : state.trash;
+  setState({
+    books: state.books.filter((b) => b.id !== bookId),
+    trash,
+    ...rest,
+    selection: state.selection.filter((id) => id !== bookId),
     currentBookId: state.currentBookId === bookId ? null : state.currentBookId,
   });
   scheduleLibrarySave();
@@ -981,22 +1040,50 @@ export function removeBook(bookId) {
 
 /** Readera's Trash: restore a book back into the library. */
 export function restoreBook(bookId) {
-  const book = state.trash.find((b) => b.id === bookId);
-  if (!book) return;
-  const clean = { ...book };
-  delete clean.removedAt;
-  setState({
-    books: [...state.books, clean],
-    trash: state.trash.filter((b) => b.id !== bookId),
-  });
+  const entry = state.trash.find((b) => b.id === bookId);
+  if (!entry) return;
+  const { removedAt, index, reading, ...clean } = entry;
+  const books = [...state.books];
+  const at = Number.isInteger(index) && index >= 0 && index <= books.length ? index : books.length;
+  books.splice(at, 0, clean);
+
+  const patch = { books, trash: state.trash.filter((b) => b.id !== bookId) };
+  if (reading) {
+    if (reading.progress) patch.progress = { ...state.progress, [bookId]: reading.progress };
+    if (reading.bookmarks) patch.bookmarks = { ...state.bookmarks, [bookId]: reading.bookmarks };
+    if (reading.highlights) patch.highlights = { ...state.highlights, [bookId]: reading.highlights };
+    if (reading.favorite) patch.favorites = [...new Set([...state.favorites, bookId])];
+    if (reading.toRead) patch.toRead = [...new Set([...state.toRead, bookId])];
+    const ids = Object.keys(reading.collections || {});
+    if (ids.length) {
+      patch.collections = state.collections.map((c) => (
+        ids.includes(c.id) && !c.bookIds.includes(bookId)
+          ? { ...c, bookIds: [...c.bookIds, bookId] }
+          : c
+      ));
+    }
+  }
+  setState(patch);
   scheduleLibrarySave();
-  toast(`"${book.title}" שוחזר לספרייה`, 'success');
+  toast(`"${entry.title}" שוחזר לספרייה`, 'success');
+  return clean;
 }
 
 /** Permanently delete one trashed book, or empty the whole trash. */
 export function purgeBook(bookId = null) {
-  setState({ trash: bookId ? state.trash.filter((b) => b.id !== bookId) : [] });
-  toast(bookId ? 'הספר נמחק לצמיתות' : 'האשפה רוקנה', 'info');
+  const going = bookId ? state.trash.filter((b) => b.id === bookId) : state.trash;
+  const paths = going.map((b) => flatPath(b.path)).filter((p) => p && !p.startsWith('blob:'));
+  const ignored = [...new Set([...(state.ignored || []), ...paths])].slice(-500);
+  setState({
+    trash: bookId ? state.trash.filter((b) => b.id !== bookId) : [],
+    ignored,
+  });
+  toast(
+    bookId
+      ? 'הרשומה נמחקה לצמיתות · הקובץ במחשב נשאר במקומו'
+      : 'האשפה רוקנה · קובצי הספרים במחשב נשארו במקומם',
+    'info',
+  );
 }
 
 /** Readera's "To Read" list toggle. */
@@ -1041,20 +1128,25 @@ export function removeFolder(folder) {
   };
   const leaving = state.books.filter(inside);
   const ids = leaving.map((b) => b.id);
-  const trash = [...leaving.map((b) => ({ ...b, removedAt: Date.now() })), ...state.trash].slice(0, 200);
-  const progress = { ...state.progress };
-  const bookmarks = { ...state.bookmarks };
-  ids.forEach((id) => { delete progress[id]; delete bookmarks[id]; });
+  let rest = { progress: state.progress, bookmarks: state.bookmarks, highlights: state.highlights,
+    favorites: state.favorites, toRead: state.toRead, recent: state.recent, collections: state.collections };
+  const removed = [];
+  leaving.forEach((b) => {
+    const reading = readingSnapshot(b.id, state);
+    removed.push({
+      ...b,
+      removedAt: Date.now(),
+      index: state.books.findIndex((x) => x.id === b.id),
+      ...(reading ? { reading } : {}),
+    });
+    rest = withoutBook({ ...state, ...rest }, b.id);
+  });
   setState({
     folders: state.folders.filter((f) => f !== folder),
     books: state.books.filter((b) => !ids.includes(b.id)),
-    trash,
-    progress,
-    bookmarks,
-    favorites: state.favorites.filter((id) => !ids.includes(id)),
-    toRead: state.toRead.filter((id) => !ids.includes(id)),
-    recent: state.recent.filter((id) => !ids.includes(id)),
-    collections: state.collections.map((c) => ({ ...c, bookIds: c.bookIds.filter((id) => !ids.includes(id)) })),
+    trash: [...removed, ...state.trash].slice(0, 200),
+    ...rest,
+    selection: state.selection.filter((id) => !ids.includes(id)),
   });
   scheduleLibrarySave();
   toast(
