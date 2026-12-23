@@ -9,7 +9,7 @@
 
 ## מסלול א׳ — GitHub Actions (הכי מהיר, בלי להתקין כלום)
 
-1. פתח: `https://github.com/i0534145445-bot/SHOSO/actions`
+1. פתח: `https://github.com/i0534145445-bot/SHOSO-Books/actions`
 2. אם מופיע כפתור **„I understand my workflows, go ahead and enable them”** – לחץ עליו (זה נדרש פעם אחת בכל ריפו חדש).
 3. בתפריט הימני בחר **Build Windows app** → **Run workflow** → בחר את הענף הנוכחי → **Run workflow**.
 4. המתן כ־3–5 דקות (Windows runner בונה את הקובץ).
