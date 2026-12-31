@@ -1,0 +1,53 @@
+name: Build WAR DRONE LITE
+
+# CI for the low-end, dependency-free game in war-drone-lite/.
+# Proves the whole bundle is tiny and that the simulation stays inside its
+# object-pool budget, then publishes a portable ZIP (no installer needed).
+
+on:
+  push:
+    branches: [arena/f3f1ede4-shoso]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dev dependencies (tests only)
+        run: npm ci --ignore-scripts
+
+      - name: Run the full test suite
+        run: npm test
+
+      - name: Verify the hardware-aware bundle is really tiny
+        run: |
+          bytes=$(cat war-drone-lite/index.html war-drone-lite/style.css war-drone-lite/game.js | wc -c)
+          echo "Game bundle: ${bytes} bytes"
+          test "$bytes" -lt 100000
+          grep -q 'getContext(.2d' war-drone-lite/game.js
+          ! grep -Eq 'fetch\(|XMLHttpRequest|WebSocket' war-drone-lite/game.js
+
+      - name: Package portable ZIP
+        run: |
+          mkdir -p war-drone-lite-portable
+          cp war-drone-lite/index.html war-drone-lite/style.css war-drone-lite/game.js war-drone-lite/README.md war-drone-lite/run-game.bat war-drone-lite-portable/
+          cd war-drone-lite-portable
+          zip -q -r ../WAR-DRONE-LITE-Lenovo-82YU.zip .
+          cd ..
+          ls -lh WAR-DRONE-LITE-Lenovo-82YU.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAR-DRONE-LITE-Lenovo-82YU
+          path: WAR-DRONE-LITE-Lenovo-82YU.zip
+          if-no-files-found: error

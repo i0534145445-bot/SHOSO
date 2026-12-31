@@ -8,6 +8,21 @@
 
 ---
 
+## 🎯 בענף הזה: WAR DRONE · LITE
+
+הענף הנוכחי מוסיף, **מבלי לשנות את אפליקציית הספרים**, משחק עצמאי קטן ב־
+[`war-drone-lite/`](war-drone-lite/README.md): גרסה דו־ממדית ו־offline ל־*War Drone: 3D Shooting Games*,
+שנבנתה במיוחד למחשב **Lenovo 82YU** (Athlon Silver 7120U דו־ליבתי, 8GB LPDDR5 עם ~6GB זמין,
+Radeon 610M, 1920×1080@60Hz, 13.77GB פנויים). המתקין המקורי דורש 4 ליבות, VM של Google Play Games,
+וירטואליזציה ו־10GB פנויים — ולכן פשוט לא מתאים כאן.
+
+הגרסה הקלה עובדת מ־`file://` בלי התקנה, בלי אינטרנט ובלי WebGL: `war-drone-lite/run-game.bat`
+(או לפתוח את `index.html`). שלושה קבצי טקסט, כ־60KB, רינדור 960×540, מנוע Canvas 2D
+עם בריכות אובייקטים והורדת איכות אוטומטית. פירוט מלא, טבלת התאמה לחומרה ופקדי המשחק ב־
+[`war-drone-lite/README.md`](war-drone-lite/README.md).
+
+---
+
 ## הורדה
 
 מתקין מוכן ל-Windows (וגם גרסה ניידת) נמצאים ב־**[Releases](https://github.com/i0534145445-bot/SHOSO/releases/latest)**:

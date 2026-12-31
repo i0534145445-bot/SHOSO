@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#08110f" />
+    <title>WAR DRONE · LITE — גרסת Lenovo 82YU</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="game" width="960" height="540" aria-label="שדה הקרב של המשימה"></canvas>
+
+      <!-- HUD: HTML instead of canvas text = crisp typography, ~10 DOM writes per second -->
+      <div id="hud">
+        <div class="top">
+          <div class="panel mission-panel">
+            <span class="kicker">משימה <b id="missionLabel">01</b> · גל <b id="waveLabel">1</b></span>
+            <strong id="objective">הגן על הבסיס</strong>
+            <div class="bar base-bar"><i id="baseBar"></i></div>
+            <span class="tiny"><span id="baseText">100 / 100</span> · בריאות הכוחות</span>
+          </div>
+
+          <div class="panel stats-panel">
+            <div><span class="kicker">ניקוד</span><strong id="score">0</strong></div>
+            <div><span class="kicker">זהב</span><strong class="gold" id="gold">0</strong></div>
+            <div><span class="kicker">שיא</span><strong id="best">0</strong></div>
+          </div>
+
+          <div class="panel perf-panel">
+            <span class="kicker">פרופיל חומרה</span>
+            <strong id="qualityTag">חסכונית</strong>
+            <span class="tiny"><span id="fps">60</span> FPS · <span id="renderSize">960×540</span></span>
+          </div>
+        </div>
+
+        <div id="toast"></div>
+        <div id="debug" hidden></div>
+
+        <div class="bottom">
+          <div class="weapon" id="wGatling">
+            <b>1</b> <span>תותח 25 מ"מ</span>
+            <em id="aGatling">חום 0%</em>
+            <div class="bar heat-bar"><i id="heatBar"></i></div>
+          </div>
+          <div class="weapon" id="wRocket"><b>2</b> <span>Hydra 70</span><em id="aRocket">8 / 8</em></div>
+          <div class="weapon" id="wMissile"><b>3</b> <span>Hellfire</span><em id="aMissile">3 / 3</em></div>
+          <div class="weapon" id="wEmp"><b>E</b> <span>EMP / סיוע</span><em id="aEmp">מוכן</em></div>
+          <div class="hint">מקלדת: WASD / חצים לכוונת · J ירי · K רקטה · רווח טיל · P השהיה · M שמע · F3 אבחון</div>
+        </div>
+      </div>
+
+      <div id="quick">
+        <button id="pauseBtn" data-action="pause" title="השהיה (P)">❚❚</button>
+        <button id="muteBtn" data-action="mute" title="שמע (M)">🔇</button>
+        <button id="qualityBtn" data-action="quality" title="החלף איכות">◧</button>
+        <button id="debugBtn" data-action="debug" title="אבחון (F3)">ⓘ</button>
+      </div>
+
+      <div id="overlay"></div>
+    </div>
+    <script src="game.js"></script>
+  </body>
+</html>
