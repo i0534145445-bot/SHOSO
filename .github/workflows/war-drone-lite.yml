@@ -1,8 +1,10 @@
 name: Build WAR DRONE LITE
 
 # CI for the low-end, dependency-free game in war-drone-lite/.
-# Proves the whole bundle is tiny and that the simulation stays inside its
-# object-pool budget, then publishes a portable ZIP (no installer needed).
+# 1) proves the whole bundle is tiny and that the simulation stays inside its
+#    object-pool budget (Linux),
+# 2) builds a real Windows x64 .exe with the compiler built into Windows and
+#    publishes a ready-to-run ZIP (no installer, no VM, no admin).
 
 on:
   push:
@@ -50,4 +52,63 @@ jobs:
         with:
           name: WAR-DRONE-LITE-Lenovo-82YU
           path: WAR-DRONE-LITE-Lenovo-82YU.zip
+          if-no-files-found: error
+
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile the native launcher with Windows' own C# compiler
+        shell: pwsh
+        run: |
+          $csc = Get-ChildItem "$env:WINDIR\Microsoft.NET\Framework*\v4.0.30319\csc.exe" -ErrorAction SilentlyContinue |
+                 Select-Object -First 1 -ExpandProperty FullName
+          if ($csc) {
+            Write-Host "Compiler: $csc"
+            & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 `
+                   /win32icon:"war-drone-lite\windows\war-drone-lite.ico" `
+                   /r:System.Windows.Forms.dll `
+                   /out:"war-drone-lite\WAR-DRONE-LITE.exe" `
+                   "war-drone-lite\windows\WarDroneLite.cs"
+            if ($LASTEXITCODE -ne 0) { throw "C# compile failed" }
+          } else {
+            # Fallback: the CodeDOM compiler PowerShell ships with (still no SDK download).
+            Write-Host "csc.exe missing; using Add-Type (Windows PowerShell compiler)"
+            Add-Type -Path "war-drone-lite\windows\WarDroneLite.cs" `
+                     -ReferencedAssemblies System.Windows.Forms `
+                     -OutputAssembly "war-drone-lite\WAR-DRONE-LITE.exe" `
+                     -OutputType WindowsApplication
+          }
+          if (-not (Test-Path "war-drone-lite\WAR-DRONE-LITE.exe")) { throw "no exe produced" }
+
+      - name: Verify a real PE was produced
+        shell: pwsh
+        run: |
+          $exe = Get-Item "war-drone-lite\WAR-DRONE-LITE.exe"
+          if ($exe.Length -lt 5000) { throw "launcher exe unexpectedly small: $($exe.Length)" }
+          $fs = [IO.File]::OpenRead($exe.FullName)
+          $br = [IO.BinaryReader]::new($fs)
+          $mz = $br.ReadUInt16()
+          $br.Dispose()
+          if ($mz -ne 0x5A4D) { throw "not a valid MZ/PE executable" }
+          Write-Host "PE OK: $($exe.Length) bytes"
+
+      - name: Package ready-to-run Windows ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item "war-drone-lite\WAR-DRONE-LITE.exe",
+                    "war-drone-lite\index.html",
+                    "war-drone-lite\style.css",
+                    "war-drone-lite\game.js",
+                    "war-drone-lite\run-game.bat",
+                    "war-drone-lite\windows\README.md" -Destination package
+          Compress-Archive -Path "package\*" -DestinationPath "WAR-DRONE-LITE-Windows-x64.zip" -Force
+          Get-Item "WAR-DRONE-LITE-Windows-x64.zip" | Select-Object Name,Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAR-DRONE-LITE-Windows-x64
+          path: WAR-DRONE-LITE-Windows-x64.zip
           if-no-files-found: error

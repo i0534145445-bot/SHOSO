@@ -29,6 +29,14 @@
 אפשר גם פשוט לפתוח את `index.html` בכל דפדפן, או להגיש את התיקייה עם שרת סטטי
 (`python -m http.server 8000` ואז `http://localhost:8000`). אין build, אין `npm install`, אין תלות אחת.
 
+**גרסת Windows מקורית (`.exe`):** בעקבות בקשת "הורד את המקור והתאם לווינדוס" הורדנו את המתקין מ־Drive,
+פיענחנו את ה־`Gact2.0Omaha` tag שלו ואת משאבי ה־PE, ובנינו שכבת Windows אמיתית:
+[`windows/`](windows/README.md) מכיל `WAR-DRONE-LITE.exe` (נבנה ב־CI או מקומית עם `windows\build-windows.bat`
+שמשתמש רק ב־`csc.exe` המובנה ב־Windows 11), דוח תאימות `check-compatibility.ps1`, אייקון מקורי,
+ואת [`windows/SOURCE-NOTES.md`](windows/SOURCE-NOTES.md) שמסביר מה חולץ מהמקור ומדוע אי אפשר להוריד
+את קוד המשחק עצמו (XAPK קנייני של ~165MB, Unity IL2CPP ב־arm64, בלי קוד מקור ציבורי).
+הארטיפקט המוכן ב־Actions נקרא **`WAR-DRONE-LITE-Windows-x64`**.
+
 > **גודל כולל:** שלושה קבצי טקסט בלבד (`index.html`, `style.css`, `game.js`) — כ־`60KB` על הדיסק,
 > לעומת 40MB מתקין + 191MB APK + 10GB מומלץ. **0 בייטים נכתבים לכונן C בזמן המשחק** חוץ משיא הניקוד
 > (`localStorage`, כמה עשרות בייטים).
@@ -95,7 +103,9 @@
 | `style.css` | עיצוב טקטי, ללא נכסים חיצוניים (גם `backdrop-filter` מכובה) |
 | `game.js` | המנוע כולו: פרופיל חומרה, סימולציה, נשקים, משימות, רינדור, קלט |
 | `run-game.bat` | מפעיל ב־Edge app-mode, נופל לדפדפן ברירת המחדל |
+| `windows/` | התאמת Windows 11: מקור ה־launcher ה־x64, בנייה מקומית, דוח תאימות, מטא־דאטה ואייקון שחולצו מהמקור |
 | `../tests/war-drone-lite.test.jsx` | 6 בדיקות CI: פרופיל חסכוני, אי־שימוש ב־WebGL/רשת, 1,500 צעדי קרב בתוך תקרות הבריכות, סבב משימות, חום/תחמושת/EMP |
-| `../.github/workflows/war-drone-lite.yml` | מריץ `npm test`, בודא שהחבילה קטנה מ־100KB ומעלה ZIP נייד |
+| `../tests/war-drone-windows.test.jsx` | 7 בדיקות CI על שכבת Windows: tag המקור, launcher בלי רשת, בנייה עם `csc.exe`, דוח תאימות, job ב־`windows-latest` |
+| `../.github/workflows/war-drone-lite.yml` | מריץ `npm test`, בודא שהחבילה קטנה מ־100KB, מקמפל `.exe` על Windows ומעלה שני ZIPים |
 
 לבדיקות מקומיות: `npm ci --ignore-scripts && npm test` (רק לבדיקות — המשחק עצמו לא צריך Node).

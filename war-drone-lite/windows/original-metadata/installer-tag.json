@@ -1,0 +1,35 @@
+{
+  "source": "Google Play Games branded installer (ProdBrandedInstaller.exe), from the user's Drive file 1WkXQhj-LXJknIe0ViyQ0b1ylmw6pgpl8",
+  "installer": {
+    "file": "Install-War Drone_ 3D Shooting Games-GooglePlayGames.exe",
+    "size_bytes": 39977576,
+    "product_name": "Google Play Games",
+    "file_description": "Google Play Games Installer",
+    "company": "Google LLC",
+    "version": "26.11.1004.0",
+    "architecture": "x64 (.NET / WPF, Costura-packed assemblies)",
+    "embedded_runtime": "Omaha updater (UpdaterSetup.exe) + Battlestar / crosvm Android VM payload",
+    "tag_magic": "Gact2.0Omaha",
+    "tag_offset": 39967470,
+    "tag_payload_bytes": 1103
+  },
+  "game": {
+    "title": "War Drone: 3D Shooting Games",
+    "package": "com.miniclip.drone1",
+    "developer": "Mobile Gaming Studios Ltd.",
+    "channel": "beta",
+    "install_campaign": "organic-apps-details-windows",
+    "launch_campaign_id": "47B07D71-505D-4665-AFD4-4972A30C6530",
+    "game_instance_id": "23faf19d-fc4e-4153-9332-d2acab2f6f68",
+    "language": "en",
+    "deeplink": "googleplaygames://deeplink/details?id=com.miniclip.drone1&pcampaignid=organic-apps-details-windows&source-path=/store/apps/details",
+    "card_background": "https://www.gstatic.com/play/games/gpgfe/gamecardsv2/com.miniclip.drone1_card_background.png",
+    "card_logo": "https://www.gstatic.com/play/games/gpgfe/gamecardsv2/com.miniclip.drone1_card_logo.png",
+    "icon": "https://play-lh.googleusercontent.com/w3cMCjO8UMdGFDza8x6_YY3z69gch0qrlWPInzZyS10guggsQRMJfZYi8v7nSLFu2mpV60uGniQ0DbAog4D1"
+  },
+  "extracted_assets": [
+    "war-drone-installer.ico (5 RT_ICON sizes: 16/32/48/64/96, 32bpp — the generic Google Play Games gamepad icon)",
+    "installer-icon.png (96x96 preview of that icon)"
+  ],
+  "notes": "Only installer metadata and its own icon were extracted. No APK/XAPK, no game code, no textures or audio were copied: the game is proprietary and its code is not distributed as source."
+}

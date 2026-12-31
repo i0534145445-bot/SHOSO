@@ -71,9 +71,14 @@
     const dpr = window.devicePixelRatio || 1;
     const sw = (window.screen && screen.width) || 1920;
     const sh = (window.screen && screen.height) || 1080;
+    const ua = navigator.userAgent || '';
+    const windows = /Windows NT 10\.0/.test(ua) || /Windows/i.test(navigator.platform || '');
     const weak = cores <= 2 || (memory > 0 && memory <= 8);
-    return { cores, memory, dpr, screen: sw + '×' + sh, weak,
-             suggested: weak ? 'eco' : 'balanced' };
+    // Windows 11 reports NT 10.0; the branded installer we adapted is a
+    // Windows x64 .NET/WPF app, so the Windows path gets the eco preset too.
+    return { cores, memory, dpr, windows, screen: sw + '×' + sh, weak,
+             os: windows ? 'Windows 11/10 (NT 10.0, x64)' : (navigator.platform || 'other'),
+             suggested: weak || windows ? 'eco' : 'balanced' };
   })();
 
   const $ = (id) => document.getElementById(id);
@@ -255,7 +260,8 @@
     $('muteBtn').textContent = S.muted ? '🔇' : '🔊';
     if (S.debug) {
       $('debug').textContent =
-        'פרופיל: ' + profile.cores + ' ליבות · ' + (profile.memory || '?') + 'GB · DPR ' + profile.dpr + ' · ' + profile.screen + '\n' +
+        'מערכת: ' + profile.os + ' · ' + profile.screen + ' @ 60Hz\n' +
+        'פרופיל: ' + profile.cores + ' ליבות · ' + (profile.memory || '?') + 'GB · DPR ' + profile.dpr + '\n' +
         'איכות: ' + p.label + ' · רינדור ' + canvas.width + '×' + canvas.height + ' · ' + S.fps + ' FPS\n' +
         'זיכרון ציור: ' + Math.round(canvas.width * canvas.height * 4 / 1024) + 'KB (קנבס יחיד)\n' +
         'ישויות פעילות: ' + S.activeCount + ' / ' + p.particles + ' חלקיקים\n' +
@@ -276,6 +282,7 @@
       '<span class="chip">' + (profile.memory || 8) + 'GB RAM (~6GB זמין)</span>' +
       '<span class="chip">Radeon 610M · משותף</span>' +
       '<span class="chip">' + profile.screen + ' @ 60Hz</span>' +
+      '<span class="chip">' + profile.os + '</span>' +
       '<span class="chip warn">ללא WebGL · ללא VM · ללא אינטרנט</span>' +
       '</div>';
   }

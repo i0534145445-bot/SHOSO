@@ -18,7 +18,10 @@ Radeon 610M, 1920×1080@60Hz, 13.77GB פנויים). המתקין המקורי �
 
 הגרסה הקלה עובדת מ־`file://` בלי התקנה, בלי אינטרנט ובלי WebGL: `war-drone-lite/run-game.bat`
 (או לפתוח את `index.html`). שלושה קבצי טקסט, כ־60KB, רינדור 960×540, מנוע Canvas 2D
-עם בריכות אובייקטים והורדת איכות אוטומטית. פירוט מלא, טבלת התאמה לחומרה ופקדי המשחק ב־
+עם בריכות אובייקטים והורדת איכות אוטומטית. אחרי הורדת המקור ופיענוח ה־tag של המתקין נוספה גם
+שכבת **Windows מקורית** — [`war-drone-lite/windows/`](war-drone-lite/windows/README.md) עם
+`WAR-DRONE-LITE.exe` (נבנה ב־CI על `windows-latest` או מקומית עם `csc.exe` המובנה), דוח תאימות
+`check-compatibility.ps1` והסבר מה ניתן ולא ניתן לחלץ מהמקור. פירוט מלא, טבלת התאמה לחומרה ופקדי המשחק ב־
 [`war-drone-lite/README.md`](war-drone-lite/README.md).
 
 ---
