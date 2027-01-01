@@ -21,10 +21,23 @@ if errorlevel 1 (
   echo [ERROR] Build failed.
   exit /b 1
 )
+set "TOOL=%~dp0..\WAR-DRONE-EXTRACT.exe"
+"%CSC%" /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 ^
+        /win32icon:"%~dp0war-drone.ico" ^
+        /r:System.Windows.Forms.dll /r:System.Drawing.dll ^
+        /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll ^
+        /out:"%TOOL%" "%~dp0WarDroneExtract.cs"
+if errorlevel 1 (
+  echo [ERROR] Verifier build failed.
+  exit /b 1
+)
 echo Built: %OUT%
+echo Built: %TOOL%
 echo.
-echo   Double-click WAR-DRONE.exe  - launcher (game / materials / system report)
-echo   WAR-DRONE.exe --game        - open the game directly
-echo   WAR-DRONE.exe --materials   - open the APK materials report
-echo   WAR-DRONE.exe --info        - hardware/system report
+echo   Double-click WAR-DRONE.exe         - launcher (game / materials / verifier / system)
+echo   WAR-DRONE.exe --game               - open the game directly
+echo   WAR-DRONE.exe --materials          - open the APK materials report
+echo   WAR-DRONE.exe --info               - hardware/system report
+echo   WAR-DRONE-EXTRACT.exe              - verify and extract the native_arm64 ZIP
+echo   WAR-DRONE-EXTRACT.exe --verify ^<zip^>   - verify from the command line
 endlocal

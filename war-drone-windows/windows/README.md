@@ -6,13 +6,14 @@
 | --- | --- |
 | `WarDroneWindows.cs` | לאנצ'ר WinForms בעברית: משחק / דוח חומרים / דוח מערכת; פותח HTML מקומי ב־app-mode, קורא נתונים אמיתיים מ־`materials.json` |
 | `build-exe.bat` | מהדר עם `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe` → `..\WAR-DRONE.exe` |
+| `WarDroneExtract.cs` | כלי Windows לאימות/חילוץ `War_Drone_500261_native_arm64.zip` מול `hashes.sha256` |
 | `war-drone.ico` | אייקון 48/32/16 (נוצר ב־`tools/make_icon.py`, ללא תלויות) |
 
 ## בנייה
 ```cmd
 windows\build-exe.bat
 ```
-פלט: `WAR-DRONE.exe` בתיקיית `war-drone-windows/` (לצד `index.html` ו־`materials.html`).
+פלט: `WAR-DRONE.exe` **ו־`WAR-DRONE-EXTRACT.exe`** בתיקיית `war-drone-windows/` (לצד `index.html` ו־`materials.html`).
 אין צורך ב־Node, Python, SDK, אינטרנט או הרשאות admin. .NET Framework 4.x קיים ב־Windows 10/11.
 
 ## שימוש
@@ -21,6 +22,10 @@ WAR-DRONE.exe               חלון הלאנצ'ר
 WAR-DRONE.exe --game        המשחק האופליין ישירות
 WAR-DRONE.exe --materials   דוח החומרים מה-APK
 WAR-DRONE.exe --info        דוח מערכת (מעבד, דיסק, דפדפן, קבצים)
+
+WAR-DRONE-EXTRACT.exe                      חלון אימות/חילוץ
+WAR-DRONE-EXTRACT.exe --verify <zip|apk>   אימות מול hashes.sha256
+WAR-DRONE-EXTRACT.exe --extract <zip> --out <dir>   אימות + חילוץ בטוח
 ```
 
 ## למה לאנצ'ר ולא המרה של ה-APK

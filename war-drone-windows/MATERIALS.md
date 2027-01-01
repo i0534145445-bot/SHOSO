@@ -1,6 +1,6 @@
 # חומרים שחולצו מ־`War_Drone_500261_arm64_split.apk`
 
-> נוצר אוטומטית ע"י `tools/war_drone_materials.py` ב־2027-01-01T12:47:09Z. הקובץ הבינארי והספריות שחולצו אינם נשמרים ב־Git.
+> נוצר אוטומטית ע"י `tools/war_drone_materials.py` ב־2027-01-01T13:01:09Z. הקובץ הבינארי והספריות שחולצו אינם נשמרים ב־Git.
 
 ## מה הקובץ הזה
 
@@ -62,6 +62,18 @@
 | `libunity.so` | 20.8 MB | `2818ff64fe31…` | Unity / IL2CPP |
 | `libunitycoherencenative.so` | 481.6 KB | `19ca71817e9a…` | Unity / IL2CPP |
 | `libvkquality.so` | 405.8 KB | `6124866985e6…` | Platform / misc |
+
+## אימות מול הקובץ השני ב־Drive
+
+| מקור | ספריות | תואמים | גודל לא־דחוס | SHA-256 (קיצור) |
+| --- | --- | --- | --- | --- |
+| ה־APK (config split) | 31 | 31 | 61.7 MB | `ee4f25d0e3f9…` |
+| `native_arm64.zip` | 31 | 31 | 61.7 MB | `0a9e7cdaa8fc…` |
+
+- תוצאת הצלבה: **byte-identical** — 0 שוני, 0 חסרים, 0 עודפים.
+- `MANIFEST.txt` שב־ZIP מצהיר 31 קבצים / 64730368 בתים; התאמה לתוכן: כן.
+- הקובץ `hashes.sha256` מאפשר לכלי ה־Windows לאמת את החבילה בלי רשת.
+
 
 ## ממצאים טכניים מתוך הספריות
 

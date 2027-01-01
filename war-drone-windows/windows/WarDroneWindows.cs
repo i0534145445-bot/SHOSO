@@ -140,6 +140,7 @@ internal static class WarDroneWindows
             "דפדפן: " + (FindBrowser() == null ? "ברירת המחדל" : Path.GetFileName(FindBrowser()) + " (app-mode)") + "\n" +
             "משחק: " + (File.Exists(game) ? "נמצא" : "חסר!") + "\n" +
             "דוח חומרים: " + (File.Exists(materials) ? "נמצא" : "חסר!") + "\n" +
+            "כלי אימות/חילוץ: " + (File.Exists(Path.Combine(Path.GetDirectoryName(game), "WAR-DRONE-EXTRACT.exe")) ? "נמצא" : "חסר!") + "\n" +
             "וירטואליזציה / Android VM / רשת: לא נדרשים\n\n" +
             "מקור: War_Drone_500261_arm64_split.apk · com.miniclip.drone1 · 500261";
     }
@@ -158,7 +159,7 @@ internal static class WarDroneWindows
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
-            Size = new Size(460, 360);
+            Size = new Size(460, 405);
             BackColor = Bg;
             ForeColor = Color.FromArgb(231, 243, 236);
             RightToLeft = RightToLeft.Yes;
@@ -198,9 +199,10 @@ internal static class WarDroneWindows
             Controls.Add(sub);
             Controls.Add(facts);
 
-            AddButton("▶   שחק — משחק אופליין", 148, delegate { Open(_game, true); });
-            AddButton("▤   חומרים מה־APK (דוח מלא)", 196, delegate { Open(_materials, false); });
-            AddButton("ⓘ   דוח מערכת", 244, delegate
+            AddButton("▶   שחק — משחק אופליין", 140, delegate { Open(_game, true); });
+            AddButton("▤   חומרים מה־APK (דוח מלא)", 184, delegate { Open(_materials, false); });
+            AddButton("✓   אמת / חלץ את קובץ ה־ZIP", 228, delegate { OpenExtractor(); });
+            AddButton("ⓘ   דוח מערכת", 272, delegate
             {
                 MessageBox.Show(Report(_game, _materials), "WAR DRONE · Windows Edition",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -213,7 +215,7 @@ internal static class WarDroneWindows
                 BackColor = Bg,
                 ForeColor = Dim,
                 Size = new Size(90, 28),
-                Location = new Point(20, 290)
+                Location = new Point(20, 330)
             };
             quit.FlatAppearance.BorderColor = Panel;
             quit.Click += delegate { Close(); };
@@ -236,6 +238,23 @@ internal static class WarDroneWindows
             b.FlatAppearance.MouseOverBackColor = Color.FromArgb(22, 45, 38);
             b.Click += click;
             Controls.Add(b);
+        }
+
+        /// <summary>Launch the native verifier/extractor built from WarDroneExtract.cs.</summary>
+        private static void OpenExtractor()
+        {
+            string dir = AppDomain.CurrentDomain.BaseDirectory;
+            string exe = Path.Combine(dir, "WAR-DRONE-EXTRACT.exe");
+            if (File.Exists(exe))
+            {
+                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = dir, UseShellExecute = true });
+            }
+            else
+            {
+                MessageBox.Show("WAR-DRONE-EXTRACT.exe לא נמצא לצד הלאנצ'ר.\n" +
+                    "הורד את החבילה המלאה מה־Actions או הרץ windows\\build-exe.bat.",
+                    "WAR DRONE", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         /// <summary>Reads a few real numbers from the generated materials.json.</summary>

@@ -77,6 +77,35 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(info["type"], "ET_DYN")
         self.assertIsNone(wm.parse_elf(b"not an elf"))
 
+    def test_hash_manifest_and_manifest_txt(self):
+        with open(os.path.join(OUT, "materials.json"), encoding="utf-8") as fh:
+            d = json.load(fh)
+        text = wm.hash_manifest(d)
+        rows = [l for l in text.splitlines() if not l.startswith("#")]
+        self.assertEqual(len(rows), 31)
+        for row in rows:
+            sha, size, name = row.split("  ")
+            self.assertEqual(len(sha), 64)
+            self.assertTrue(name.endswith(".so"))
+            int(size)
+        parsed = wm.parse_manifest_txt("  28628968  libil2cpp.so\nheader text\n  4928  libcrashlytics-trampoline.so\n")
+        self.assertEqual(parsed, {"libil2cpp.so": 28628968, "libcrashlytics-trampoline.so": 4928})
+
+    def test_verify_archive_detects_tampering(self):
+        with tempfile.TemporaryDirectory() as td:
+            apk = os.path.join(td, "a.zip")
+            with zipfile.ZipFile(apk, "w") as z:
+                z.writestr("lib/arm64-v8a/libmain.so", elf64_aarch64())
+                z.writestr("MANIFEST.txt", "  192  libmain.so\n")
+            h = hashlib.sha256(elf64_aarch64()).hexdigest()
+            ok = wm.verify_archive(apk, {"libmain.so": h})
+            self.assertEqual(ok["matched"], 1)
+            self.assertTrue(ok["manifestTxt"]["matchesContents"])
+            self.assertEqual(ok["totalBytes"], 192)
+            bad = wm.verify_archive(apk, {"libmain.so": "0" * 64})
+            self.assertEqual(bad["mismatched"], ["libmain.so"])
+            self.assertEqual(bad["matched"], 0)
+
     def test_parse_axml(self):
         strings = ["package", "versionCode", "split", "com.miniclip.drone1", "config.arm64_v8a", "manifest"]
         data = axml(strings, "manifest", [
@@ -150,6 +179,27 @@ class TestCommittedMaterials(unittest.TestCase):
             md = fh.read()
         self.assertIn("com.miniclip.drone1", md)
         self.assertIn("libil2cpp.so", md)
+        self.assertIn("אימות מול הקובץ השני", md)
+        with open(os.path.join(OUT, "hashes.sha256"), encoding="utf-8") as fh:
+            self.assertEqual(len([l for l in fh if ".so" in l]), 31)
+
+    def test_verification_consistency(self):
+        with open(os.path.join(OUT, "materials.json"), encoding="utf-8") as fh:
+            v = json.load(fh)["verification"]
+        self.assertEqual(v["crossCheck"], "byte-identical")
+        self.assertEqual(v["zip"]["sha256"], "0a9e7cdaa8fcb283da2dbd3a6fda0909855eb526ae6cf35c0157a4486ee3ea5e")
+        self.assertEqual(v["apk"]["sha256"], "ee4f25d0e3f9712d4c2c85644bdf6121ee4dc2dfb4e4863c31dcfeb90c3b4a44")
+        for key in ("apk", "zip"):
+            self.assertEqual(v[key]["libraries"], 31)
+            self.assertEqual(v[key]["matched"], 31)
+            self.assertEqual(v[key]["mismatched"], [])
+            self.assertEqual(v[key]["missing"], [])
+            self.assertEqual(v[key]["totalBytes"], 64730368)
+        self.assertTrue(v["zip"]["manifestTxt"]["present"])
+        self.assertEqual(v["zip"]["manifestTxt"]["entries"], 31)
+        self.assertTrue(v["zip"]["manifestTxt"]["matchesContents"])
+        with open(os.path.join(OUT, "materials.html"), encoding="utf-8") as fh:
+            self.assertIn("אימות מול הקובץ השני", fh.read())
 
 
 if __name__ == "__main__":

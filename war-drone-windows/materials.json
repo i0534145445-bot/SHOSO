@@ -4,7 +4,7 @@
     "size": 26446391,
     "sha256": "ee4f25d0e3f9712d4c2c85644bdf6121ee4dc2dfb4e4863c31dcfeb90c3b4a44",
     "kind": "Android App Bundle config split (APK)",
-    "inspectedAt": "2027-01-01T12:47:09Z",
+    "inspectedAt": "2027-01-01T13:01:09Z",
     "tool": "tools/war_drone_materials.py"
   },
   "manifest": {
@@ -568,5 +568,47 @@
       "md5": "9b80bd9b7b1c6f9b89681c847bff2d30",
       "sha256": "1d9c2a02a93816ff5c7ae64f9aad02c23de49dc514620db1a7ad624d2a83679c"
     }
-  ]
+  ],
+  "verification": {
+    "crossCheck": "byte-identical",
+    "apk": {
+      "file": "War_Drone_500261_arm64_split.apk",
+      "size": 26446391,
+      "sha256": "ee4f25d0e3f9712d4c2c85644bdf6121ee4dc2dfb4e4863c31dcfeb90c3b4a44",
+      "libraries": 31,
+      "expected": 31,
+      "matched": 31,
+      "mismatched": [],
+      "missing": [],
+      "extra": [],
+      "unsafeNames": [],
+      "totalBytes": 64730368,
+      "manifestTxt": {
+        "present": false,
+        "entries": 0,
+        "totalBytes": 0,
+        "matchesContents": false
+      }
+    },
+    "zip": {
+      "file": "War_Drone_500261_native_arm64.zip",
+      "size": 26346109,
+      "sha256": "0a9e7cdaa8fcb283da2dbd3a6fda0909855eb526ae6cf35c0157a4486ee3ea5e",
+      "libraries": 31,
+      "expected": 31,
+      "matched": 31,
+      "mismatched": [],
+      "missing": [],
+      "extra": [],
+      "unsafeNames": [],
+      "totalBytes": 64730368,
+      "manifestTxt": {
+        "present": true,
+        "entries": 31,
+        "totalBytes": 64730368,
+        "matchesContents": true
+      }
+    },
+    "conclusion": "Both Drive files carry the same 31 AArch64 ELF libraries; the ZIP adds MANIFEST.txt and a friendly folder layout, and neither contains Windows-executable code."
+  }
 }

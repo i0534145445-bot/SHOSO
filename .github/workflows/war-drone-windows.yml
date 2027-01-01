@@ -35,6 +35,8 @@ jobs:
           grep -q 'getContext(.2d' war-drone-windows/game.js
           ! grep -Eq 'fetch\(|XMLHttpRequest|WebSocket' war-drone-windows/game.js
           grep -q 'com.miniclip.drone1' war-drone-windows/materials.json
+          grep -q 'byte-identical' war-drone-windows/materials.json
+          test $(grep -c '\.so' war-drone-windows/hashes.sha256) -eq 31
           grep -q 'WAR-DRONE.exe' war-drone-windows/windows/build-exe.bat
 
   windows-exe:
@@ -43,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile the native launcher with Windows' own C# compiler
+      - name: Compile the native EXEs with Windows' own C# compiler
         shell: pwsh
         run: |
           $csc = Get-ChildItem "$env:WINDIR\Microsoft.NET\Framework*\v4.0.30319\csc.exe" -ErrorAction SilentlyContinue |
@@ -55,33 +57,43 @@ jobs:
                  /r:System.Windows.Forms.dll /r:System.Drawing.dll `
                  /out:"war-drone-windows\WAR-DRONE.exe" `
                  "war-drone-windows\windows\WarDroneWindows.cs"
-          if ($LASTEXITCODE -ne 0) { throw "C# compile failed" }
-          if (-not (Test-Path "war-drone-windows\WAR-DRONE.exe")) { throw "no exe produced" }
+          if ($LASTEXITCODE -ne 0) { throw "launcher compile failed" }
+          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 `
+                 /win32icon:"war-drone-windows\windows\war-drone.ico" `
+                 /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+                 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
+                 /out:"war-drone-windows\WAR-DRONE-EXTRACT.exe" `
+                 "war-drone-windows\windows\WarDroneExtract.cs"
+          if ($LASTEXITCODE -ne 0) { throw "verifier compile failed" }
 
-      - name: Verify a real x64 PE was produced
+      - name: Verify real x64 PEs were produced
         shell: pwsh
         run: |
-          $exe = Get-Item "war-drone-windows\WAR-DRONE.exe"
-          if ($exe.Length -lt 5000) { throw "launcher exe unexpectedly small: $($exe.Length)" }
-          $fs = [IO.File]::OpenRead($exe.FullName)
-          $br = [IO.BinaryReader]::new($fs)
-          $mz = $br.ReadUInt16()
-          $fs.Seek(0x3c, 'Begin') | Out-Null
-          $peOffset = $br.ReadUInt32()
-          $fs.Seek($peOffset, 'Begin') | Out-Null
-          $sig = $br.ReadUInt32()
-          $machine = $br.ReadUInt16()
-          $br.Dispose()
-          if ($mz -ne 0x5A4D -or $sig -ne 0x00004550 -or $machine -ne 0x8664) {
-            throw "not a valid AMD64 PE: MZ=$mz SIG=$sig MACHINE=$machine"
+          foreach ($path in @("war-drone-windows\WAR-DRONE.exe", "war-drone-windows\WAR-DRONE-EXTRACT.exe")) {
+            $exe = Get-Item $path
+            if ($exe.Length -lt 5000) { throw "exe unexpectedly small: $path ($($exe.Length))" }
+            $fs = [IO.File]::OpenRead($exe.FullName)
+            $br = [IO.BinaryReader]::new($fs)
+            $mz = $br.ReadUInt16()
+            $fs.Seek(0x3c, 'Begin') | Out-Null
+            $peOffset = $br.ReadUInt32()
+            $fs.Seek($peOffset, 'Begin') | Out-Null
+            $sig = $br.ReadUInt32()
+            $machine = $br.ReadUInt16()
+            $br.Dispose()
+            if ($mz -ne 0x5A4D -or $sig -ne 0x00004550 -or $machine -ne 0x8664) {
+              throw "not a valid AMD64 PE: $path MZ=$mz SIG=$sig MACHINE=$machine"
+            }
+            Write-Host "PE OK: $($exe.Name) $($exe.Length) bytes, machine 0x$('{0:x}' -f $machine)"
           }
-          Write-Host "PE OK: $($exe.Length) bytes, machine 0x$('{0:x}' -f $machine)"
 
       - name: Package a ready-to-run Windows ZIP
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path package | Out-Null
           Copy-Item "war-drone-windows\WAR-DRONE.exe",
+                    "war-drone-windows\WAR-DRONE-EXTRACT.exe",
+                    "war-drone-windows\hashes.sha256",
                     "war-drone-windows\index.html",
                     "war-drone-windows\style.css",
                     "war-drone-windows\game.js",
@@ -109,8 +121,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f war-drone-windows/WAR-DRONE.exe
+          git add -f war-drone-windows/WAR-DRONE.exe war-drone-windows/WAR-DRONE-EXTRACT.exe
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { Write-Host "EXE unchanged - nothing to publish"; exit 0 }
-          git commit -m "ci: publish WAR-DRONE.exe from Windows build [skip ci]"
+          git commit -m "ci: publish Windows EXEs from Windows build [skip ci]"
           git push origin "HEAD:${{ github.ref_name }}"
