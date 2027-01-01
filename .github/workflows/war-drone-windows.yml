@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify-materials:
@@ -99,3 +99,18 @@ jobs:
           name: WAR-DRONE-Windows-x64
           path: WAR-DRONE-Windows-x64.zip
           if-no-files-found: error
+
+      # The user asked for an EXE, not just a build recipe: publish the small
+      # (~20 KB) native launcher into this branch so it is downloadable directly.
+      # [skip ci] prevents the push from re-triggering this workflow.
+      - name: Publish the built EXE into the branch
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f war-drone-windows/WAR-DRONE.exe
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "EXE unchanged - nothing to publish"; exit 0 }
+          git commit -m "ci: publish WAR-DRONE.exe from Windows build [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
