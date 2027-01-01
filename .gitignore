@@ -9,3 +9,11 @@ coverage/
 # Reference material kept outside the build
 grid/
 image-search/
+
+# Downloaded Drive artifact + extracted APK materials (keep binaries out of Git)
+google_drive/
+extracted/
+war-drone-windows/WAR-DRONE.exe
+WAR-DRONE-Windows-x64.zip
+tools/__pycache__/
+*.pyc

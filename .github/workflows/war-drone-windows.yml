@@ -1,0 +1,101 @@
+name: Build WAR DRONE Windows EXE
+
+# Turns the materials extracted from War_Drone_500261_arm64_split.apk into a
+# ready-to-run Windows x64 .exe (plus the offline game and materials report).
+# The EXE is compiled on a real Windows runner with the .NET Framework csc.exe
+# that ships with Windows -- no downloads, no installer, no admin rights.
+
+on:
+  push:
+    branches: [arena/b9c4570a-shoso]
+    paths:
+      - 'war-drone-windows/**'
+      - 'tools/war_drone_materials.py'
+      - 'tools/test_war_drone_materials.py'
+      - '.github/workflows/war-drone-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-materials:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the extraction tool and the committed report
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+
+      - name: Verify the offline bundle stays tiny and network-free
+        run: |
+          bytes=$(cat war-drone-windows/index.html war-drone-windows/style.css war-drone-windows/game.js | wc -c)
+          echo "Offline bundle: ${bytes} bytes"
+          test "$bytes" -lt 100000
+          grep -q 'getContext(.2d' war-drone-windows/game.js
+          ! grep -Eq 'fetch\(|XMLHttpRequest|WebSocket' war-drone-windows/game.js
+          grep -q 'com.miniclip.drone1' war-drone-windows/materials.json
+          grep -q 'WAR-DRONE.exe' war-drone-windows/windows/build-exe.bat
+
+  windows-exe:
+    runs-on: windows-latest
+    needs: verify-materials
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile the native launcher with Windows' own C# compiler
+        shell: pwsh
+        run: |
+          $csc = Get-ChildItem "$env:WINDIR\Microsoft.NET\Framework*\v4.0.30319\csc.exe" -ErrorAction SilentlyContinue |
+                 Select-Object -First 1 -ExpandProperty FullName
+          if (-not $csc) { throw "csc.exe not found on the Windows runner" }
+          Write-Host "Compiler: $csc"
+          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 `
+                 /win32icon:"war-drone-windows\windows\war-drone.ico" `
+                 /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+                 /out:"war-drone-windows\WAR-DRONE.exe" `
+                 "war-drone-windows\windows\WarDroneWindows.cs"
+          if ($LASTEXITCODE -ne 0) { throw "C# compile failed" }
+          if (-not (Test-Path "war-drone-windows\WAR-DRONE.exe")) { throw "no exe produced" }
+
+      - name: Verify a real x64 PE was produced
+        shell: pwsh
+        run: |
+          $exe = Get-Item "war-drone-windows\WAR-DRONE.exe"
+          if ($exe.Length -lt 5000) { throw "launcher exe unexpectedly small: $($exe.Length)" }
+          $fs = [IO.File]::OpenRead($exe.FullName)
+          $br = [IO.BinaryReader]::new($fs)
+          $mz = $br.ReadUInt16()
+          $fs.Seek(0x3c, 'Begin') | Out-Null
+          $peOffset = $br.ReadUInt32()
+          $fs.Seek($peOffset, 'Begin') | Out-Null
+          $sig = $br.ReadUInt32()
+          $machine = $br.ReadUInt16()
+          $br.Dispose()
+          if ($mz -ne 0x5A4D -or $sig -ne 0x00004550 -or $machine -ne 0x8664) {
+            throw "not a valid AMD64 PE: MZ=$mz SIG=$sig MACHINE=$machine"
+          }
+          Write-Host "PE OK: $($exe.Length) bytes, machine 0x$('{0:x}' -f $machine)"
+
+      - name: Package a ready-to-run Windows ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item "war-drone-windows\WAR-DRONE.exe",
+                    "war-drone-windows\index.html",
+                    "war-drone-windows\style.css",
+                    "war-drone-windows\game.js",
+                    "war-drone-windows\materials.html",
+                    "war-drone-windows\materials.json",
+                    "war-drone-windows\MATERIALS.md",
+                    "war-drone-windows\README.md",
+                    "war-drone-windows\run-game.bat",
+                    "war-drone-windows\windows\build-exe.bat" -Destination package
+          Compress-Archive -Path "package\*" -DestinationPath "WAR-DRONE-Windows-x64.zip" -Force
+          Get-Item "WAR-DRONE-Windows-x64.zip" | Select-Object Name,Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WAR-DRONE-Windows-x64
+          path: WAR-DRONE-Windows-x64.zip
+          if-no-files-found: error

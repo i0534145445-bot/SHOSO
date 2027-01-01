@@ -1,0 +1,194 @@
+/* WAR DRONE · LITE — zero assets, zero frameworks, zero network requests.
+   Everything is system fonts + CSS so the whole UI costs a few KB of RAM. */
+:root {
+  --bg: #08110f;
+  --panel: rgba(8, 22, 20, 0.82);
+  --line: rgba(126, 224, 192, 0.22);
+  --teal: #7ee0c0;
+  --amber: #ffb454;
+  --red: #ff6b62;
+  --text: #e7f5ef;
+  --muted: #8ba9a0;
+  --font: "Segoe UI", "Arial", "Noto Sans Hebrew", sans-serif;
+  --mono: "Consolas", "Courier New", monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: #050a09;
+  color: var(--text);
+  font-family: var(--font);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+#stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: #0d1916;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
+}
+#game {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: none;
+}
+#hud { position: absolute; inset: 0; pointer-events: none; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px;
+  backdrop-filter: none; /* deliberately off: blur is expensive on a 2-core iGPU */
+}
+.kicker { display: block; font-size: 11px; letter-spacing: .08em; color: var(--muted); }
+.tiny { display: block; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+strong { font-size: 17px; font-weight: 600; }
+.top {
+  position: absolute;
+  top: 14px; right: 16px; left: 16px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+}
+.mission-panel { min-width: 210px; }
+.mission-panel strong { color: var(--teal); }
+.stats-panel { display: flex; gap: 22px; }
+.stats-panel .gold { color: var(--amber); }
+.perf-panel { text-align: left; min-width: 130px; }
+.perf-panel strong { font-size: 14px; color: var(--teal); }
+.bar {
+  height: 6px; margin: 6px 0 4px;
+  background: rgba(255, 255, 255, .09);
+  border-radius: 4px; overflow: hidden;
+}
+.bar i { display: block; height: 100%; width: 100%; background: var(--teal); transition: width .12s linear; }
+.heat-bar { margin: 6px 0 0; }
+.heat-bar i { background: var(--amber); }
+.bottom {
+  position: absolute; bottom: 14px; right: 16px; left: 16px;
+  display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap;
+}
+.weapon {
+  position: relative;
+  min-width: 132px;
+  padding: 7px 10px 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-right: 3px solid var(--line);
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.weapon b {
+  display: inline-block; min-width: 18px; text-align: center;
+  font-family: var(--mono); color: var(--bg); background: var(--teal);
+  border-radius: 3px; padding: 0 4px; margin-left: 4px;
+}
+.weapon span { color: var(--text); }
+.weapon em { display: block; font-style: normal; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+.weapon.hot { border-right-color: var(--red); }
+.weapon.hot .heat-bar i { background: var(--red); }
+.weapon.active { border-color: var(--teal); background: rgba(20, 52, 44, .9); }
+.hint { flex: 1 1 260px; text-align: left; font-size: 11px; color: var(--muted); padding-bottom: 4px; }
+#toast {
+  position: absolute; top: 24%; left: 0; right: 0; text-align: center;
+  font-size: 25px; font-weight: 700; letter-spacing: .04em;
+  color: var(--amber); text-shadow: 0 2px 12px #000;
+  opacity: 0; transition: opacity .25s;
+}
+#toast.show { opacity: 1; }
+#debug {
+  position: absolute; top: 108px; left: 16px;
+  padding: 10px 12px; background: rgba(4, 12, 11, .92);
+  border: 1px solid var(--line); border-radius: 6px;
+  font: 11px/1.65 var(--mono); color: var(--teal); white-space: pre;
+}
+#quick {
+  position: absolute; top: 96px; right: 16px;
+  display: flex; gap: 6px; z-index: 4;
+}
+#quick button {
+  width: 30px; height: 30px; cursor: pointer;
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); border-radius: 5px; font-size: 13px;
+}
+#quick button:hover, #quick a:hover { border-color: var(--teal); color: var(--teal); }
+#quick a {
+  width: 30px; height: 30px; box-sizing: border-box;
+  display: grid; place-items: center; text-decoration: none;
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); border-radius: 5px; font-size: 13px;
+}
+
+/* Full-screen menus / upgrade / pause / game-over */
+#overlay {
+  position: absolute; inset: 0; z-index: 3;
+  display: none; place-items: center;
+  background: radial-gradient(ellipse at center, rgba(6, 18, 15, .86), rgba(3, 8, 7, .96));
+}
+#overlay.open { display: grid; }
+.card {
+  width: min(680px, 88%);
+  max-height: 88%; overflow: auto;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--teal);
+  background: rgba(8, 20, 18, .95);
+  border-radius: 8px;
+  padding: 24px 28px;
+  text-align: center;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, .6);
+}
+.card h1 { margin: 0; font-size: clamp(26px, 4vw, 42px); letter-spacing: .12em; color: var(--teal); }
+.card h2 { margin: 0 0 6px; font-size: 24px; color: var(--teal); }
+.card .sub { color: var(--amber); font-size: 14px; letter-spacing: .06em; margin: 6px 0 18px; }
+.card p { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 10px 0; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0; }
+.chip {
+  font: 11px var(--mono); color: var(--teal);
+  border: 1px solid var(--line); border-radius: 20px; padding: 4px 10px;
+}
+.chip.warn { color: var(--amber); border-color: rgba(255, 180, 84, .35); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: right; margin: 16px 0; }
+.cols ul { margin: 6px 0; padding-right: 18px; color: var(--muted); font-size: 12px; line-height: 1.85; }
+.cols h3 { margin: 0; font-size: 13px; color: var(--text); }
+.btn {
+  display: inline-block; cursor: pointer; font: 600 15px var(--font);
+  color: #04120e; background: var(--teal);
+  border: 0; border-radius: 5px; padding: 10px 24px; margin: 6px 4px;
+}
+.btn:hover { filter: brightness(1.12); }
+.btn.ghost { background: transparent; color: var(--teal); border: 1px solid var(--line); }
+.btn.wide { min-width: 210px; }
+.quality-row { display: flex; justify-content: center; gap: 8px; margin: 12px 0 4px; }
+.quality-row button {
+  cursor: pointer; font: 12px var(--font); color: var(--muted);
+  background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 7px 14px;
+}
+.quality-row button.on { color: #04120e; background: var(--teal); border-color: var(--teal); }
+.upgrades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+.upgrade {
+  cursor: pointer; text-align: right; color: var(--text);
+  background: rgba(16, 38, 33, .8); border: 1px solid var(--line);
+  border-radius: 6px; padding: 12px; font-family: var(--font);
+}
+.upgrade:hover:not(:disabled) { border-color: var(--teal); background: rgba(24, 58, 49, .9); }
+.upgrade:disabled { opacity: .4; cursor: not-allowed; }
+.upgrade b { display: block; font-size: 14px; color: var(--teal); margin-bottom: 6px; }
+.upgrade span { display: block; font-size: 11px; color: var(--muted); line-height: 1.6; min-height: 36px; }
+.upgrade em { display: block; margin-top: 8px; font-style: normal; color: var(--amber); font: 12px var(--mono); }
+.keys { font: 11px/1.9 var(--mono); color: var(--muted); margin-top: 14px; }
+.big-score { font: 700 40px var(--mono); color: var(--amber); margin: 8px 0; }
+@media (max-width: 720px) {
+  .cols, .upgrades { grid-template-columns: 1fr; }
+  .hint, .perf-panel { display: none; }
+  .weapon { min-width: 92px; font-size: 11px; }
+  .top { top: 6px; right: 6px; left: 6px; }
+  .bottom { bottom: 6px; right: 6px; left: 6px; }
+}
