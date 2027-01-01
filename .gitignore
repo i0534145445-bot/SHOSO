@@ -13,7 +13,7 @@ image-search/
 # Downloaded Drive artifact + extracted APK materials (keep binaries out of Git)
 google_drive/
 extracted/
-war-drone-windows/WAR-DRONE.exe
+war-drone-windows/WAR-DRONE.exe   # CI-published deliverable (force-added; local rebuilds stay ignored)
 WAR-DRONE-Windows-x64.zip
 tools/__pycache__/
 *.pyc
