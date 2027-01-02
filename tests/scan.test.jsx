@@ -99,6 +99,13 @@ describe('one scan at a time', () => {
     expect(store.getState().books.map((b) => b.id)).toEqual(['a']);
   });
 
+  it('a scan whose folders all vanished clears the scanning state', async () => {
+    // an unplugged drive used to leave the window "scanning" forever
+    scan.mockImplementationOnce(async () => ({ books: [], folders: [] }));
+    await store.rescanLibrary({ silent: true });
+    expect(store.getState().scanStatus).toBeNull();
+  });
+
   it('a change that arrives mid-scan runs once more afterwards, not many times', async () => {
     const first = store.rescanLibrary({ silent: true });
     store.rescanLibrary({ silent: true });

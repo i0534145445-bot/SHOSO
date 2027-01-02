@@ -6,7 +6,7 @@ import {
 } from '../lib/store.js';
 import { createDemoBooks } from '../lib/demo.js';
 import { IconChevron, IconClose } from '../lib/icons.jsx';
-import { appInfo, openDefaultApps, isDesktop } from '../lib/platform.js';
+import { appInfo, openDefaultApps, isDesktop, openLogFile } from '../lib/platform.js';
 import { IconPlus, IconTrash } from '../lib/icons.jsx';
 import { VIEW_MODES } from '../components/BookList.jsx';
 
@@ -386,6 +386,14 @@ export default function SettingsView() {
         <Row
           label="הקבצים לא מועתקים"
           desc="הספרייה מצביעה על הספרים במקומם – הסרה מהספרייה או לאשפה לא מוחקת קובץ מהמחשב"
+        />
+        <Row
+          label="יומן שגיאות"
+          desc={isDesktop
+            ? 'אם משהו נשבר או נתקע, פרטי השגיאה נכתבים לקובץ crash.log בתיקיית הנתונים. הקובץ נשאר במחשב.'
+            : 'בגרסת הדפדפן היומן לא נשמר לקובץ.'}
+          value={isDesktop ? 'crash.log' : null}
+          onClick={isDesktop ? () => { openLogFile().catch(() => {}); } : undefined}
         />
         <Row
           label="הסרת תיקייה"

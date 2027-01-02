@@ -230,6 +230,24 @@ export const saveCoverData = async (dataUrl) => {
     return null;
   }
 };
+/** Crash/diagnostic log: written by the shell, never leaves the computer. */
+export const logError = (payload) => {
+  try {
+    if (bridge && bridge.logError) bridge.logError(payload);
+  } catch {
+    /* logging must never be the thing that breaks the app */
+  }
+};
+
+export const openLogFile = async () => {
+  if (!bridge || !bridge.openLog) return null;
+  try {
+    return await bridge.openLog();
+  } catch {
+    return null;
+  }
+};
+
 export const setNativeTheme = (theme) => (bridge ? bridge.setTheme(theme) : null);
 export const pathForFile = (file) => (bridge ? bridge.pathForFile(file) : null);
 

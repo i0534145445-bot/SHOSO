@@ -44,6 +44,8 @@ contextBridge.exposeInMainWorld('shoso', {
   reveal: (filePath) => ipcRenderer.invoke('shell:reveal', filePath),
   openDataFolder: () => ipcRenderer.invoke('shell:openDataFolder'),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
+  logError: (payload) => ipcRenderer.send('app:logError', payload),
+  openLog: () => ipcRenderer.invoke('app:openLog'),
   toggleFullscreen: () => ipcRenderer.invoke('window:toggleFullscreen'),
   setFullscreen: (value) => ipcRenderer.invoke('window:setFullscreen', Boolean(value)),
   isFullscreen: () => ipcRenderer.invoke('window:isFullscreen'),

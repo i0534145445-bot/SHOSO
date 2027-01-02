@@ -59,6 +59,38 @@ const stateFile = () => path.join(userData(), 'state.json');
 const libraryFile = () => path.join(userData(), 'library.json');
 const windowStateFile = () => path.join(userData(), 'window.json');
 const DEFAULT_WINDOW = { width: 1280, height: 820 };
+const LOG_MAX_BYTES = 512 * 1024;
+const crashLogFile = () => path.join(userData(), 'crash.log');
+
+/**
+ * One place that records what went wrong: the main process, an unhandled
+ * promise, a renderer that died, a React error the UI caught. Without it a
+ * crash is just a window that disappears and a user who cannot say why.
+ * The file never leaves the computer and is capped so it cannot grow forever.
+ */
+function logLine(source, message, stack) {
+  try {
+    fs.mkdirSync(userData(), { recursive: true });
+    const file = crashLogFile();
+    try {
+      const stat = fs.statSync(file);
+      if (stat.size > LOG_MAX_BYTES) fs.writeFileSync(file, '');
+    } catch { /* first write */ }
+    const body = [
+      `[${new Date().toISOString()}] ${source}: ${String(message || '').replace(/\s+/g, ' ').slice(0, 400)}`,
+      stack ? String(stack).slice(0, 8000) : '',
+      `app ${app.getVersion()} · electron ${process.versions.electron} · ${process.platform} ${process.arch}`,
+    ].filter(Boolean).join('\n');
+    fs.appendFileSync(file, `${body}\n\n`);
+  } catch { /* logging must never crash the app */ }
+}
+
+process.on('uncaughtException', (err) => {
+  logLine('main-uncaught', err && err.message, err && err.stack);
+});
+process.on('unhandledRejection', (reason) => {
+  logLine('main-promise', reason && reason.message ? reason.message : String(reason), reason && reason.stack);
+});
 
 /** Where the window was last time – the app opens the way it was left. */
 function readWindowState() {
@@ -631,6 +663,22 @@ function registerIpc() {
     return shell.openPath(userData());
   });
 
+  ipcMain.on('app:logError', (_event, payload) => {
+    const data = payload && typeof payload === 'object' ? payload : { message: String(payload) };
+    logLine(`renderer-${data.source || 'error'}`, data.message, data.stack);
+  });
+
+  ipcMain.handle('app:openLog', async () => {
+    const file = crashLogFile();
+    try {
+      fs.mkdirSync(userData(), { recursive: true });
+      if (!fs.existsSync(file)) {
+        fs.writeFileSync(file, `[${new Date().toISOString()}] log created – no errors recorded yet\n\n`);
+      }
+    } catch { /* ignore */ }
+    return shell.openPath(file);
+  });
+
   ipcMain.handle('dialog:pickFolders', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: 'בחר תיקיות ספרים',
@@ -964,6 +1012,27 @@ function createWindow() {
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     openOutside(url);
     return { action: 'deny' };
+  });
+
+  /**
+   * A crashed renderer used to leave an empty window that never came back. The
+   * shell now writes the reason to the log and reloads once – the library, the
+   * reading position and the settings are all on disk, so the reader lands
+   * where they were.
+   */
+  let recoveries = 0;
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    logLine('renderer-gone', JSON.stringify(details || {}));
+    if (recoveries >= 2) return; // never loop on a page that keeps dying
+    recoveries += 1;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+      }, 400);
+    }
+  });
+  mainWindow.webContents.on('unresponsive', () => {
+    logLine('renderer-unresponsive', 'window stopped answering for more than 30s');
   });
 
   mainWindow.on('closed', () => {

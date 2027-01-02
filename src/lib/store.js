@@ -807,6 +807,8 @@ export function reconcileBooks({ books, scanned, folders, pruneMissing = true, t
  */
 let scanInFlight = null;
 let scanQueued = null;
+let lastScanFinishedAt = 0;
+const MIN_SCAN_GAP_MS = 5000;
 
 /**
  * One scan at a time. A watched folder can report a dozen changes while the
@@ -814,23 +816,34 @@ let scanQueued = null;
  * own scan, so the app spent its life scanning and the library kept changing
  * under the reader. Extra requests are remembered as a single follow-up run.
  */
-export async function rescanLibrary({ folders = null, silent = false } = {}) {
+export async function rescanLibrary({ folders = null, silent = false, force = false } = {}) {
   if (!isDesktop) return { added: 0, removed: 0 };
   const targets = folders && folders.length ? folders : state.folders;
   if (!targets.length) return { added: 0, removed: 0 };
   if (scanInFlight) {
-    scanQueued = { folders, silent: true };
+    // A real change happened while the scan was running: one follow-up, soon.
+    scanQueued = { folders, silent: true, force: true, delay: 400 };
     return scanInFlight;
+  }
+  const since = Date.now() - lastScanFinishedAt;
+  if (!force && since < MIN_SCAN_GAP_MS) {
+    // The disk reported another change right after a scan. Wait out the gap
+    // instead of walking the same folders again, so a chatty folder cannot keep
+    // the app scanning forever.
+    scanQueued = { folders, silent: true, force: true, delay: MIN_SCAN_GAP_MS - since };
+    return { added: 0, removed: 0 };
   }
   scanInFlight = runRescan({ folders: targets, silent });
   try {
     return await scanInFlight;
   } finally {
     scanInFlight = null;
+    lastScanFinishedAt = Date.now();
     const next = scanQueued;
     scanQueued = null;
     if (next) {
-      setTimeout(() => { rescanLibrary(next).catch(() => {}); }, 400);
+      const { delay, ...options } = next;
+      setTimeout(() => { rescanLibrary(options).catch(() => {}); }, delay || 400);
     }
   }
 }
@@ -843,7 +856,14 @@ async function runRescan({ folders, silent }) {
   let removed = 0;
   try {
     const { books: scanned, folders: reachable } = await runScan(targets);
-    if (!reachable.length) return { added: 0, removed: 0 };
+    if (!reachable.length) {
+      // Nothing answered (an unplugged drive, a folder that was renamed). Say
+      // so, and leave the window out of its "scanning" state instead of showing
+      // a spinner that never ends.
+      setState({ scanStatus: null });
+      if (!silent) toast('התיקיות לא נמצאו – ייתכן שהכונן לא מחובר', 'error');
+      return { added: 0, removed: 0 };
+    }
 
     const result = reconcileBooks({
       books: state.books,
