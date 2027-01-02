@@ -1,4 +1,4 @@
-start 2026-12-23T08:07:21.989Z
+start 2027-01-02T18:21:29.617Z
 goto
 loaded
 rows ready
@@ -54,10 +54,10 @@ saved 35-font-rubik
 fonts: frank ""Frank Ruhl Libre", "Noto Serif Hebrew"," loaded=true width=313 · rubik "Rubik, "Noto Sans Hebrew", system-ui, sa" loaded=true width=341
 ok bundled fonts really change the page
 saved 31-random-card
-random card: "הספר הישן", description 253 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
+random card: "מכתבים מן העמק", description 350 chars, כרטיס 1 מתוך 7 כל הפרטים גוררים את הכרטיס
 saved 32-random-card-drag
 saved 33-random-card-next
-random swipe right: "הספר הישן" -> "הבית על הגבעה", saved to לקריאה: 2
+random swipe right: "מכתבים מן העמק" -> "על הכתיבה", saved to לקריאה: 2
 ok random card
 saved 09-authors
 ok authors
